@@ -32,12 +32,10 @@ class LegacyGroupSettingsRoute {
     class GroupId(val parent: LegacyGroupSettingsRoute, val groupId: String)
 }
 
-@Deprecated("Use /groups/{groupId}/settings instead")
 fun Route.legacySettingsReadRoutes() {
     legacyGetGroupSettings()
 }
 
-@Deprecated("Use /groups/{groupId}/settings instead")
 fun Route.legacySettingsWriteRoutes() {
     legacyPutGroupSettings()
     legacyDeleteGroupSettings()

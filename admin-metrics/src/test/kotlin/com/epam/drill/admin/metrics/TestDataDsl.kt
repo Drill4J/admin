@@ -36,6 +36,7 @@ import com.epam.drill.admin.test.waitUntilInBlocking
 import com.epam.drill.admin.writer.rawdata.config.dataManagementServicesDIModule
 import com.epam.drill.admin.writer.rawdata.config.rawDataServicesDIModule
 import com.epam.drill.admin.writer.rawdata.route.dataIngestRoutes
+import com.epam.drill.admin.writer.rawdata.route.dataManagementReadRoutes
 import com.epam.drill.admin.writer.rawdata.route.dataManagementWriteRoutes
 import com.epam.drill.admin.writer.rawdata.route.payload.BuildPayload
 import com.epam.drill.admin.writer.rawdata.route.payload.InstancePayload
@@ -80,6 +81,7 @@ fun havingData(testsData: suspend TestDataDsl.() -> Unit): HttpClient {
             }) {
             dataIngestRoutes()
             dataManagementWriteRoutes()
+            dataManagementReadRoutes()
             legacyMetricsRoutes()
             groupRoutes()
             appsRoutes()

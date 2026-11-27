@@ -16,7 +16,11 @@
 package com.epam.drill.admin.writer.rawdata.route
 
 import com.epam.drill.admin.common.principal.User
+import com.epam.drill.admin.common.route.Apps
+import com.epam.drill.admin.common.route.Builds
 import com.epam.drill.admin.common.route.Groups
+import com.epam.drill.admin.common.route.TestProjects
+import com.epam.drill.admin.common.route.TestSessions
 import com.epam.drill.admin.common.route.ok
 import com.epam.drill.admin.writer.rawdata.route.payload.ExclusionRulePayload
 import com.epam.drill.admin.writer.rawdata.service.DataManagementService
@@ -29,96 +33,45 @@ import io.ktor.server.resources.get
 import io.ktor.server.resources.post
 import io.ktor.server.resources.put
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.route
 import org.kodein.di.instance
 import org.kodein.di.ktor.closestDI
 import kotlin.getValue
 
 @Resource("/settings")
 class Settings(val parent: Groups.GroupId)
-@Resource("/apps")
-class Apps(val parent: Groups.GroupId) {
-    @Resource("/{appId}")
-    class Id(val parent: Apps, val appId: String) {
-        @Resource("/builds")
-        class Builds(val parent: Apps.Id) {
-            @Resource("/{buildId}")
-            class Id(val parent: Builds, val buildId: String) {
-                @Resource("/raw-methods")
-                class RawMethods(val parent: Id) {
-                    @Resource("/tree")
-                    class Tree(val parent: RawMethods)
 
-                    @Resource("/methods")
-                    class Methods(
-                        val parent: RawMethods,
-                        val className: String,
-                        val page: Int = 1,
-                        val pageSize: Int = 100,
-                    )
-                }
-            }
-        }
-        @Resource("exclusion-rules")
-        class ExclusionRules(val parent: Apps.Id, val page: Int = 1, val pageSize: Int = 20)
-    }
-}
-@Resource("/tests")
-class Tests(val parent: Groups.GroupId) {
+@Resource("/raw-methods")
+class RawMethods(val parent: Builds.BuildId) {
+    @Resource("/tree")
+    class Tree(val parent: RawMethods)
 
-    @Resource("/{testProjectId}")
-    class Id(val parent: Tests, val testProjectId: String) {
-        @Resource("/sessions")
-        class Sessions(val parent: Tests.Id) {
-            @Resource("/{testSessionId}")
-            class Id(val parent: Sessions, val testSessionId: String)
-        }
-    }
-    @Deprecated("Use /{testProjectId}/sessions instead")
-    @Resource("/sessions")
-    class Sessions(val parent: Tests) {
-        @Resource("/{testSessionId}")
-        class Id(val parent: Sessions, val testSessionId: String)
-    }
+    @Resource("/list")
+    class List(
+        val parent: RawMethods,
+        val className: String,
+        val page: Int = 1,
+        val pageSize: Int = 100,
+    )
 }
 
-@Resource("method-ignore-rules")
-class MethodIgnoreRulesRoute(
-    val groupId: String? = null,
-    val appId: String? = null,
-    val page: Int = 1,
-    val pageSize: Int = 20,
-) {
-    @Resource("/{id}")
-    class Id(val parent: MethodIgnoreRulesRoute, val id: Int)
-}
+@Resource("/exclusion-rules")
+class ExclusionRules(val parent: Apps.AppId, val page: Int = 1, val pageSize: Int = 20)
 
 fun Route.dataManagementReadRoutes() {
-    route("/data-management") {
-        getMethodIgnoreRules()
-        getExclusionRules()
-        getRawMethodTree()
-        getRawMethods()
-        getGroupSettings()
-        legacySettingsReadRoutes()
-    }
+    getExclusionRules()
+    getRawMethods()
+    getGroupSettings()
 }
 
 fun Route.dataManagementWriteRoutes() {
-    route("/data-management") {
-        deleteGroupData()
-        deleteAppData()
-        deleteBuildData()
-        deleteTestProjectData()
-        deleteTestSessionData()
-
-        putExclusionRules()
-        postMethodIgnoreRules()
-        deleteMethodIgnoreRule()
-        putGroupSettings()
-        deleteGroupSettings()
-        legacySettingsWriteRoutes()
-    }
+    deleteGroupData()
+    deleteAppData()
+    deleteBuildData()
+    deleteTestProjectData()
+    deleteTestSessionData()
+    putExclusionRules()
+    putGroupSettings()
+    deleteGroupSettings()
 }
 
 fun Route.deleteGroupData() {
@@ -136,7 +89,7 @@ fun Route.deleteGroupData() {
 fun Route.deleteAppData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    delete<Apps.Id> { params ->
+    delete<Apps.AppId> { params ->
         dataManagementService.deleteAppData(
             groupId = params.parent.parent.groupId,
             appId = params.appId,
@@ -149,7 +102,7 @@ fun Route.deleteAppData() {
 fun Route.deleteBuildData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    delete<Apps.Id.Builds.Id> { params ->
+    delete<Builds.BuildId> { params ->
         dataManagementService.deleteBuildData(
             groupId = params.parent.parent.parent.parent.groupId,
             appId = params.parent.parent.appId,
@@ -163,7 +116,7 @@ fun Route.deleteBuildData() {
 fun Route.deleteTestProjectData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    delete<Tests.Id> { params ->
+    delete<TestProjects.TestProjectId> { params ->
         dataManagementService.deleteTestProjectData(
             groupId = params.parent.parent.groupId,
             testProjectId = params.testProjectId,
@@ -176,20 +129,10 @@ fun Route.deleteTestProjectData() {
 fun Route.deleteTestSessionData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    delete<Tests.Id.Sessions.Id> { params ->
+    delete<TestSessions.TestSessionId> { params ->
         dataManagementService.deleteTestSessionData(
-            groupId = params.parent.parent.parent.parent.groupId,
-            testProjectId = params.parent.parent.testProjectId,
-            testSessionId = params.testSessionId,
-            user = call.principal<User>()
-        )
-        call.ok("Test session data deleted successfully")
-    }
-
-    delete<Tests.Sessions.Id> { params ->
-        dataManagementService.deleteTestSessionData(
-            groupId = params.parent.parent.parent.groupId,
-            testProjectId = null,
+            groupId = params.groupId,
+            testProjectId = params.testProjectId,
             testSessionId = params.testSessionId,
             user = call.principal<User>()
         )
@@ -210,7 +153,7 @@ fun Route.postMethodIgnoreRules() {
 fun Route.putExclusionRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    put<Apps.Id.ExclusionRules> { params ->
+    put<ExclusionRules> { params ->
         val groupId = params.parent.parent.parent.groupId
         val appId = params.parent.appId
         val rules = call.decompressAndReceive<List<ExclusionRulePayload>>()
@@ -222,7 +165,7 @@ fun Route.putExclusionRules() {
 fun Route.getExclusionRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
-    get<Apps.Id.ExclusionRules> { params ->
+    get<ExclusionRules> { params ->
         call.ok(
             dataManagementService.getExclusionRules(
                 params.parent.parent.parent.groupId,
@@ -232,55 +175,10 @@ fun Route.getExclusionRules() {
     }
 }
 
-@Deprecated("Use GET /data-management/groups/{groupId}/apps/{appId}/exclusion-rules instead")
-fun Route.getMethodIgnoreRules() {
-    val dataManagementService by closestDI().instance<DataManagementService>()
-
-    get<MethodIgnoreRulesRoute> { params ->
-        val groupId = requireNotNull(params.groupId) { "Query parameter 'groupId' is required" }
-        val appId = requireNotNull(params.appId) { "Query parameter 'appId' is required" }
-        call.ok(
-            dataManagementService.getAllMethodIgnoreRules(
-                groupId,
-                appId,
-                params.page,
-                params.pageSize,
-            )
-        )
-    }
-}
-
-@Deprecated("Use PUT /data-management/method-ignore-rules instead")
-fun Route.deleteMethodIgnoreRule() {
-    val dataManagementService by closestDI().instance<DataManagementService>()
-
-    delete<MethodIgnoreRulesRoute.Id> { params ->
-        val groupId = requireNotNull(params.parent.groupId) { "Query parameter 'groupId' is required" }
-        val appId = requireNotNull(params.parent.appId) { "Query parameter 'appId' is required" }
-        dataManagementService.deleteMethodIgnoreRuleById(groupId, appId, params.id)
-        call.ok("Method ignore rule deleted")
-    }
-}
-
-fun Route.getRawMethodTree() {
-    val service by closestDI().instance<RawMethodBrowseService>()
-
-    get<Apps.Id.Builds.Id.RawMethods.Tree> { params ->
-        val build = params.parent.parent
-        call.ok(
-            service.getTree(
-                build.parent.parent.parent.parent.groupId,
-                build.parent.parent.appId,
-                build.buildId,
-            )
-        )
-    }
-}
-
 fun Route.getRawMethods() {
     val service by closestDI().instance<RawMethodBrowseService>()
 
-    get<Apps.Id.Builds.Id.RawMethods.Methods> { params ->
+    get<RawMethods.List> { params ->
         val build = params.parent.parent
         call.ok(
             service.getMethods(
@@ -290,6 +188,17 @@ fun Route.getRawMethods() {
                 params.className,
                 params.page,
                 params.pageSize,
+            )
+        )
+    }
+
+    get<RawMethods.Tree> { params ->
+        val build = params.parent.parent
+        call.ok(
+            service.getTree(
+                build.parent.parent.parent.parent.groupId,
+                build.parent.parent.appId,
+                build.buildId,
             )
         )
     }

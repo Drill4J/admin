@@ -56,7 +56,7 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
             test1 of delSession covers method1 on delBuild
             test1 of keepSession covers method1 on keepBuild
         }.whenExecuting {
-            delete("/data-management/groups/$delGroupId").assertSuccessStatus()
+            delete("/groups/$delGroupId").assertSuccessStatus()
         }.expectThat(onFailed = {}) {
             assertThatTableHasNot("metrics.builds", delGroupId)
             assertThatTableHasNot("metrics.methods", delGroupId)
@@ -105,7 +105,7 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
             (test1 of session1) covers method1 on delBuild
             (test2 of session2) covers method2 on keepBuild
         }.whenExecuting {
-            delete("/data-management/groups/$groupId/apps/$delAppId").assertSuccessStatus()
+            delete("/groups/$groupId/apps/$delAppId").assertSuccessStatus()
         }.expectThat(onFailed = {}) {
             assertThatTableHasNot("metrics.builds", groupId, appId = delAppId)
             assertThatTableHasNot("metrics.methods", groupId, appId = delAppId)
@@ -139,7 +139,7 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
             (test1 of delSession) covers method1 on build
             (test2 of keepSession) covers method2 on build
         }.whenExecuting {
-            delete("/data-management/groups/$groupId/tests/$delTestProjectId").assertSuccessStatus()
+            delete("/groups/$groupId/test-projects/$delTestProjectId").assertSuccessStatus()
         }.expectThat(onFailed = {}) {
             assertThatTableHasNot("metrics.test_sessions", groupId, testProjectId = delTestProjectId)
             assertThatTableHasNot("metrics.test_launches", groupId, testProjectId = delTestProjectId)
@@ -169,7 +169,7 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
             test1 covers method1 on delBuild
             test2 covers method2 on keepBuild
         }.whenExecuting {
-            delete("/data-management/groups/$groupId/apps/$appId/builds/$delBuildId").assertSuccessStatus()
+            delete("/groups/$groupId/apps/$appId/builds/$delBuildId").assertSuccessStatus()
         }.expectThat(onFailed = {}) {
             assertThatTableHasNot("metrics.builds", groupId, appId = appId, buildId = delBuildId)
             assertThatTableHasNot("metrics.build_methods", groupId, appId = appId, buildId = delBuildId)
@@ -208,12 +208,14 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
         val delSession = TestSessionPayload(
             groupId = groupId,
             id = "sess-del",
+            testProjectId = "tp-sessions",
             testTaskId = "task",
             startedAt = Clock.System.now()
         )
         val keepSession = TestSessionPayload(
             groupId = groupId,
             id = "sess-keep",
+            testProjectId = "tp-sessions",
             testTaskId = "task",
             startedAt = Clock.System.now()
         )
@@ -225,7 +227,7 @@ class DataDeletionApiTest : LegacyMetricsApiTests() {
         }.expectThat {
             assertThatTableHas("metrics.build_method_coverage", groupId, methodId = method1.methodId)
         }.whenExecuting {
-            delete("/data-management/groups/$groupId/tests/sessions/${delSession.id}").assertSuccessStatus()
+            delete("/groups/$groupId/test-projects/${delSession.testProjectId}/sessions/${delSession.id}").assertSuccessStatus()
         }.expectThat(onFailed = {}) {
             assertThatTableHasNot("metrics.test_sessions", groupId, testSessionId = delSession.id)
             assertThatTableHasNot("metrics.test_launches", groupId, testSessionId = delSession.id)

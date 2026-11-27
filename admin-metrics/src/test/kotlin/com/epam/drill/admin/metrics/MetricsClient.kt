@@ -138,13 +138,13 @@ suspend fun HttpClient.postMethodIgnoreRule(
     namePattern: String? = null,
     classnamePattern: String? = null,
 ): HttpResponse {
-    return post("/data-management/method-ignore-rules") {
+    return put("/groups/${groupId}/apps/${appId}/exclusion-rules") {
         contentType(ContentType.Application.Json)
-        setBody(buildJsonObject {
-            put("groupId", groupId)
-            put("appId", appId)
-            namePattern?.let { put("namePattern", it) }
-            classnamePattern?.let { put("classnamePattern", it) }
+        setBody(buildJsonArray {
+            add(buildJsonObject {
+                namePattern?.let { put("namePattern", it) }
+                classnamePattern?.let { put("classnamePattern", it) }
+            })
         }.toString())
     }.assertSuccessStatus()
 }
@@ -174,7 +174,7 @@ suspend fun HttpClient.syncMethodIgnoreRules(
             })
         }
     }
-    return put("/data-management/groups/${groupId}/apps/${appId}/exclusion-rules") {
+    return put("/groups/${groupId}/apps/${appId}/exclusion-rules") {
         contentType(ContentType.Application.Json)
         setBody(rules.toString())
     }.assertSuccessStatus()

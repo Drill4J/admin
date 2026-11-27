@@ -142,9 +142,13 @@ fun Application.module() {
             authenticate("jwt", "api-key") {
                 withRole(Role.USER, Role.ADMIN) {
                     dataManagementReadRoutes()
+                    legacyDataManagementReadRoutes()
+                    legacySettingsReadRoutes()
                 }
                 withRole(Role.ADMIN) {
                     dataManagementWriteRoutes()
+                    legacyDataManagementWriteRoutes()
+                    legacySettingsWriteRoutes()
                 }
             }
 
