@@ -338,127 +338,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/method-ignore-rules:
-    post:
-      summary: Save method ignore rule
-      deprecated: true
-      description: |
-        Creates a new rule for excluding methods from coverage analysis and metrics computation.
-        All populated fields within one rule are AND-ed; separate rules are OR-ed.
-        Pattern values are regular expressions.
-
-        **Note:** Newly created rules are automatically applied during subsequent ETL cycles for new data only.
-        If you need the rule to take effect for already loaded data, trigger an ETL reload from scratch
-        by calling `POST /api/metrics/reload?reset=true`.
-      operationId: postMethodIgnoreRules
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MethodIgnoreRulePayload'
-          application/protobuf:
-            schema:
-              $ref: '#/components/schemas/MethodIgnoreRulePayload'
-      responses:
-        '200':
-          description: Method ignore rule saved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-    get:
-      summary: Get method ignore rules for an app
-      deprecated: true
-      description: |
-        Retrieves method ignore rules for the requested group and application.
-        Each rule defines class name and/or method name patterns used to exclude matching methods
-        from coverage analysis and metrics computation.
-
-        **Note:** Changes to ignore rules (creation or deletion) are automatically applied during subsequent ETL cycles
-        for new data only. If you need updated rules to take effect for already loaded data, trigger an ETL reload
-        from scratch by calling `POST /api/metrics/reload?reset=true`.
-      operationId: getAllMethodIgnoreRules
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 1
-            minimum: 1
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 20
-            minimum: 1
-            maximum: 500
-      responses:
-        '200':
-          description: Paged list of method ignore rules
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MethodIgnoreRulesDataResponse'
-  /api/data-management/method-ignore-rules/{id}:
-    delete:
-      summary: Delete method ignore rule by ID
-      deprecated: true
-      description: |
-        Removes a specific method ignore rule by its unique identifier.
-
-        **Note:** After deleting a rule, previously excluded methods will only reappear in metrics after
-        an ETL reload from scratch. Trigger it by calling `POST /api/metrics/reload?reset=true`.
-      operationId: deleteMethodIgnoreRuleById
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Unique numeric identifier of the method ignore rule to delete.
-          schema:
-            type: integer
-        - name: groupId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Method ignore rule deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/apps/{appId}/exclusion-rules:
+  /api/groups/{groupId}/apps/{appId}/exclusion-rules:
     get:
       summary: Get method exclusion rules for an app
       description: |
@@ -525,7 +405,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/tree:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/tree:
     get:
       summary: Browse nested package/class/method tree for a build
       description: |
@@ -548,7 +428,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RawMethodTreeDataResponse'
-  /api/data-management/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/methods:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/list:
     get:
       summary: Browse every method in a class
       description: Returns methods whether or not they match saved ignore rules; matching methods are marked with ignored=true.
@@ -571,7 +451,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RawMethodPageDataResponse'
   # Data Management Endpoints
-  /api/data-management/groups/{groupId}:
+  /api/groups/{groupId}:
     delete:
       summary: Delete all group data (all builds, coverage, tests, methods, instances, metrics)
       description: |
@@ -597,7 +477,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/apps/{appId}:
+  /api/groups/{groupId}/apps/{appId}:
     delete:
       summary: Delete all app data (all builds, coverage, methods, instances, metrics)
       description: |
@@ -629,7 +509,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/apps/{appId}/builds/{buildId}:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}:
     delete:
       summary: Delete build data with all associated data (coverage, methods, instances)
       description: |
@@ -666,7 +546,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/tests/{testProjectId}:
+  /api/groups/{groupId}/tests/{testProjectId}:
     delete:
       summary: Delete test project data with all associated data (coverage, test launches, test sessions, test definitions)
       description: |
@@ -698,7 +578,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/tests/{testProjectId}/sessions/{testSessionId}:
+  /api/groups/{groupId}/tests/{testProjectId}/sessions/{testSessionId}:
     delete:
       summary: Delete test session data with all associated data by test project and test session (coverage, test launches)
       description: |
@@ -736,7 +616,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-management/groups/{groupId}/tests/sessions/{testSessionId}:
+  /api/groups/{groupId}/tests/sessions/{testSessionId}:
     delete:
       summary: Delete test session data with all associated data (coverage, test launches)
       description: |
