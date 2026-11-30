@@ -546,6 +546,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+    get:
+      summary: Get build details
+      operationId: getBuildById
+      tags:
+        - metrics
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Build details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
   /api/groups/{groupId}/tests/{testProjectId}:
     delete:
       summary: Delete test project data with all associated data (coverage, test launches, test sessions, test definitions)
@@ -649,7 +681,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
   # Metrics Endpoints
-  /api/metrics/groups:
+  /api/groups:
     get:
       summary: Get groups
       description: |
@@ -666,7 +698,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/applications:
+  /api/groups/{groupId}/apps:
     get:
       summary: Get applications
       description: |
@@ -678,18 +710,11 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
-          required: false
-          description: Optional filter to retrieve applications belonging to a specific group only.
+          in: path
+          required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: List of applications
@@ -697,7 +722,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/apps/branches:
+  /api/groups/{groupId}/apps/{appId}/branches:
     get:
       summary: Get app branches
       description: |
@@ -709,13 +734,15 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application.
           schema:
             type: string
         - name: query
@@ -740,7 +767,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/apps/env-ids:
+  /api/groups/{groupId}/apps/{appId}/env-ids:
     get:
       summary: Get app environment IDs
       description: |
@@ -752,13 +779,15 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application.
           schema:
             type: string
         - name: query
@@ -783,7 +812,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/apps/trends/coverage:
+  /api/groups/{groupId}/apps/{appId}/coverage-trends:
     get:
       summary: Get app coverage trends
       description: |
@@ -797,13 +826,15 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application.
           schema:
             type: string
         - name: branches
@@ -848,7 +879,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/apps/trends/changes:
+  /api/groups/{groupId}/apps/{appId}/changes-trends:
     get:
       summary: Get app changes trends (code probes + methods)
       description: |
@@ -861,13 +892,15 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application.
           schema:
             type: string
         - name: baselineBuildId
@@ -918,7 +951,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/test-sessions:
+  /api/groups/{groupId}/test-sessions:
     get:
       summary: Get test sessions for a group
       description: |
@@ -931,9 +964,9 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
-          description: Group identifier.
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: testTaskIds
@@ -998,7 +1031,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/test-sessions/filter-options:
+  /api/groups/{groupId}/test-sessions/filter-options:
     get:
       summary: Get test session filter options
       description: |
@@ -1010,8 +1043,9 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: buildId
@@ -1047,7 +1081,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/test-sessions/{testSessionId}/builds:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/builds:
     get:
       summary: Get builds affected by a test session
       operationId: getTestSessionBuilds
@@ -1056,13 +1090,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1087,7 +1122,7 @@ paths:
                 $ref: '#/components/schemas/PagedDataResponse'
         '404':
           description: Test session not found or group mismatch
-  /api/metrics/test-sessions/{testSessionId}:
+  /api/groups/{groupId}/test-sessions/{testSessionId}:
     get:
       summary: Get test session details
       operationId: getTestSessionById
@@ -1096,13 +1131,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1120,7 +1156,7 @@ paths:
                 $ref: '#/components/schemas/DataResponse'
         '404':
           description: Test session not found or group mismatch
-  /api/metrics/test-sessions/{testSessionId}/coverage-summary:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/coverage:
     get:
       summary: Get test session coverage summary
       operationId: getTestSessionCoverageSummary
@@ -1129,13 +1165,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1156,7 +1193,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/test-sessions/{testSessionId}/definitions:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/definitions:
     get:
       summary: Get paginated test definitions for a session
       operationId: getTestSessionDefinitions
@@ -1165,13 +1202,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1201,7 +1239,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/test-sessions/{testSessionId}/launches:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches:
     get:
       summary: Get test launches for a session
       operationId: getTestLaunches
@@ -1210,13 +1248,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1278,7 +1317,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/test-sessions/{testSessionId}/file-launches:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files:
     get:
       summary: Get file-level test launches for a session
       operationId: getTestFileLaunches
@@ -1287,13 +1326,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1351,7 +1391,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/test-sessions/{testSessionId}/launches/filter-options:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/filter-options:
     get:
       summary: Get filter options for test launches in a session
       operationId: getTestLaunchFilterOptions
@@ -1360,13 +1400,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1387,7 +1428,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/metrics/test-sessions/{testSessionId}/launches/page:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/page:
     get:
       summary: Get the page number of a test launch in the filtered, sorted list
       operationId: getTestLaunchPage
@@ -1396,13 +1437,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1466,7 +1508,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/metrics/test-sessions/{testSessionId}/file-launches/filter-options:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/filter-options:
     get:
       summary: Get filter options for file-level test launches
       operationId: getTestFileLaunchFilterOptions
@@ -1475,13 +1517,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1512,7 +1555,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/metrics/test-sessions/{testSessionId}/file-launches/page:
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/page:
     get:
       summary: Get the page number of a test file in the filtered, sorted list
       operationId: getTestFileLaunchPage
@@ -1521,13 +1564,14 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: testSessionId
+        - name: groupId
           in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
-        - name: groupId
-          in: query
+        - name: testSessionId
+          in: path
           required: true
           schema:
             type: string
@@ -1579,7 +1623,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/metrics/builds:
+  /api/groups/{groupId}/apps/{appId}/builds:
     get:
       summary: Get builds
       description: |
@@ -1591,13 +1635,13 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
           description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
           description: Unique identifier for the application.
           schema:
@@ -1652,13 +1696,6 @@ paths:
           description: Number of items per page. Defaults to a system-defined value if not specified.
           schema:
             type: integer
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: List of builds
@@ -1666,28 +1703,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/builds/{buildId}:
-    get:
-      summary: Get build details
-      operationId: getBuildById
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Build details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/metrics/builds/{buildId}/coverage-by-probes:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-probes:
     get:
       summary: Get build code coverage by probes
       operationId: getBuildCoverageByProbes
@@ -1696,6 +1712,18 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
@@ -1731,7 +1759,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/builds/{buildId}/coverage-by-methods:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-methods:
     get:
       summary: Get build code coverage by methods
       operationId: getBuildCoverageByMethods
@@ -1740,6 +1768,18 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
@@ -1775,7 +1815,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/builds/{buildId}/changes-summary:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/summary:
     get:
       summary: Get build changes summary
       operationId: getBuildChangesSummary
@@ -1784,6 +1824,18 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
@@ -1801,7 +1853,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/builds/{buildId}/similar-builds:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/similar-builds:
     get:
       summary: Get similar builds for baseline selection
       operationId: getSimilarBuilds
@@ -1810,6 +1862,18 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
@@ -1822,7 +1886,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/builds/{buildId}/test-session-stats:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions/summary:
     get:
       summary: Get test session stats for a build
       operationId: getBuildTestSessionStats
@@ -1831,6 +1895,18 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
@@ -1843,7 +1919,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/builds/{buildId}/test-sessions:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions:
     get:
       summary: Get test sessions for a build
       description: |
@@ -1854,15 +1930,21 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
         - name: buildId
           in: path
           required: true
-          schema:
-            type: string
-        - name: groupId
-          in: query
-          required: true
-          description: Group identifier.
           schema:
             type: string
         - name: testTaskIds
@@ -2005,7 +2087,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/coverage-treemap:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-chart:
     get:
       summary: Get coverage treemap
       description: |
@@ -2017,10 +2099,22 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: buildId
-          in: query
+        - name: groupId
+          in: path
           required: true
-          description: Internal build identifier for which to retrieve coverage treemap data.
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
         - name: testTag
@@ -2077,13 +2171,6 @@ paths:
           schema:
             type: boolean
             default: true
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Coverage treemap data
@@ -2091,7 +2178,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/changes-coverage-treemap:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/chart:
     get:
       summary: Get changes coverage treemap
       description: |
@@ -2103,10 +2190,22 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: buildId
-          in: query
+        - name: groupId
+          in: path
           required: true
-          description: Internal build identifier of the target (newer) build.
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
         - name: baselineBuildId
@@ -2179,13 +2278,6 @@ paths:
           schema:
             type: boolean
             default: true
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Changes coverage treemap data
@@ -2193,7 +2285,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/build-changes:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes:
     get:
       # TODO: discuss with team later — supersedes main's /api/metrics/changes (slim method-diff only).
       summary: Get unified build changes between builds
@@ -2209,37 +2301,27 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
           in: query
           required: true
-          schema:
-            type: string
-        - name: instanceId
-          in: query
-          schema:
-            type: string
-        - name: commitSha
-          in: query
-          schema:
-            type: string
-        - name: buildVersion
-          in: query
-          schema:
-            type: string
-        - name: baselineInstanceId
-          in: query
-          schema:
-            type: string
-        - name: baselineCommitSha
-          in: query
-          schema:
-            type: string
-        - name: baselineBuildVersion
-          in: query
+          description: Internal build identifier of the baseline (older) build to compare against.
           schema:
             type: string
         - name: testTags
@@ -2324,13 +2406,6 @@ paths:
           in: query
           schema:
             type: integer
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Paginated unified build changes
@@ -2338,7 +2413,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/coverage:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/methods:
     get:
       summary: Get coverage by methods for a build
       description: |
@@ -2349,29 +2424,22 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: buildId
-          in: query
-          description: Internal build identifier. When omitted, groupId, appId, and one of instanceId/commitSha/buildVersion are required.
-          schema:
-            type: string
         - name: groupId
-          in: query
+          in: path
+          required: true
+          description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
+          required: true
+          description: Unique identifier for the application.
           schema:
             type: string
-        - name: instanceId
-          in: query
-          schema:
-            type: string
-        - name: commitSha
-          in: query
-          schema:
-            type: string
-        - name: buildVersion
-          in: query
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
         - name: testTag
@@ -2433,13 +2501,6 @@ paths:
           description: Number of items per page. Defaults to a system-defined value if not specified.
           schema:
             type: integer
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Method list with coverage data
@@ -2447,7 +2508,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/metrics/coverage/by-package:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/packages:
     get:
       summary: Get aggregated package coverage for a build
       operationId: getCoverageByPackage
@@ -2456,9 +2517,22 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: buildId
-          in: query
+        - name: groupId
+          in: path
           required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
         - name: testTags
@@ -2490,13 +2564,6 @@ paths:
             type: array
             items:
               type: string
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Package coverage aggregates
@@ -2504,7 +2571,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/metrics/coverage/by-class:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/classes:
     get:
       summary: Get aggregated class coverage for a build
       operationId: getCoverageByClass
@@ -2513,9 +2580,22 @@ paths:
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: buildId
-          in: query
+        - name: groupId
+          in: path
           required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
         - name: packageName
@@ -2599,13 +2679,6 @@ paths:
           description: Optional test definition filter for drill-down coverage.
           schema:
             type: string
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: Class coverage aggregates
@@ -2613,7 +2686,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/impacted-tests:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-tests:
     post:
       summary: Get impacted tests
       description: |
@@ -2625,6 +2698,31 @@ paths:
         - metrics
       security:
         - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -2638,7 +2736,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/impacted-methods:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-methods:
     get:
       summary: Get impacted methods
       description: |
@@ -2652,45 +2750,27 @@ paths:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          in: query
+          in: path
           required: true
           description: Unique identifier for the application group.
           schema:
             type: string
         - name: appId
-          in: query
+          in: path
           required: true
           description: Unique identifier for the application.
           schema:
             type: string
-        - name: instanceId
-          in: query
-          description: Instance ID of the target build deployment.
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
           schema:
             type: string
-        - name: commitSha
+        - name: baselineBuildId
           in: query
-          description: Git commit SHA of the target build.
-          schema:
-            type: string
-        - name: buildVersion
-          in: query
-          description: Build version of the target build.
-          schema:
-            type: string
-        - name: baselineInstanceId
-          in: query
-          description: Instance ID of the baseline build deployment.
-          schema:
-            type: string
-        - name: baselineCommitSha
-          in: query
-          description: Git commit SHA of the baseline build.
-          schema:
-            type: string
-        - name: baselineBuildVersion
-          in: query
-          description: Build version of the baseline build
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
           schema:
             type: string
         - name: packageName
@@ -2756,13 +2836,6 @@ paths:
           description: Number of items per page. Defaults to a system-defined value if not specified.
           schema:
             type: integer
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
       responses:
         '200':
           description: List of impacted methods
@@ -2781,6 +2854,31 @@ paths:
         - metrics
       security:
         - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
