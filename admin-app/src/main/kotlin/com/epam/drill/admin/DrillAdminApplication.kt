@@ -34,6 +34,7 @@ import com.epam.drill.admin.config.*
 import com.epam.drill.admin.config.route.configRoutes
 import com.epam.drill.admin.metrics.route.appsRoutes
 import com.epam.drill.admin.metrics.route.groupRoutes
+import com.epam.drill.admin.metrics.route.releaseTracksRoutes
 import com.epam.drill.admin.metrics.route.testsRoutes
 import com.epam.drill.admin.route.rootRoute
 import com.epam.drill.admin.route.uiConfigRoute
@@ -158,6 +159,7 @@ fun Application.module() {
                 groupRoutes()
                 appsRoutes()
                 testsRoutes()
+                releaseTracksRoutes()
                 withRole(Role.USER, Role.ADMIN) {
                     configRoutes()
                 }

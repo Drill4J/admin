@@ -21,6 +21,7 @@ import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Groups
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.views.TestSessionSummaryView
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
 import io.ktor.server.response.respond
@@ -134,6 +135,9 @@ class TestSessions(
             val page: Int? = null,
             val pageSize: Int? = null,
         )
+
+        @Resource("/summary")
+        class Summary(val parent: TestSessionId)
     }
 }
 
@@ -142,6 +146,7 @@ fun Route.testsRoutes() {
     getTestSessionById()
     getTestSessionBuilds()
     getTestSessionCoverageSummary()
+    getTestSessionSummary()
     getTestSessionDefinitions()
     getTestLaunches()
     getTestFileLaunches()
@@ -323,6 +328,13 @@ fun Route.getTestLaunches() {
         this.call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 
+}
+
+fun Route.getTestSessionSummary() {
+    get<TestSessions.TestSessionId.Summary> { _ ->
+        val data: TestSessionSummaryView = TODO("Not yet implemented")
+        call.respond(HttpStatusCode.OK, ApiResponse(data))
+    }
 }
 
 fun Route.getTestFileLaunches() {
