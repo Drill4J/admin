@@ -3,81 +3,6 @@ info:
   title: Drill4J API
   version: 1.0.0
 paths:
-  #Settings Endpoints
-  /api/groups/{groupId}/settings:
-    get:
-      summary: Get group settings
-      description: |
-        Retrieves the configuration settings for a specific application group.
-      operationId: getGroupSettingsById
-      tags:
-        - settings
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group whose settings are being retrieved.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Group settings retrieved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    put:
-      summary: Save group settings
-      description: |
-        Creates or updates configuration settings for a specific application group. 
-        If settings already exist for the group, they are overwritten with the new values.
-      operationId: updateGroupSettingsById
-      tags:
-        - settings
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group whose settings are being saved.
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GroupSettingsPayload'
-      responses:
-        '200':
-          description: Group settings saved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-    delete:
-      summary: Delete group settings
-      description: |
-        Removes all configuration settings for a specific application group, resetting them to system defaults.
-        After deletion, the group will use the global default values.
-      operationId: deleteGroupSettingsById
-      tags:
-        - settings
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group whose settings are being deleted.
-          schema:
-            type: string
-      responses:
-        '204':
-          description: Group settings deleted successfully
 
   # Data Ingest Endpoints
   /api/data-ingest/builds:
@@ -137,6 +62,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+  /api/data-ingest/coverage:
+    post:
+      summary: Persist code coverage data
+      description: |
+        Saves detailed code coverage data collected from test executions. The endpoint ingests execution probes (bytecode instrumentation data)
+        that track which methods and code paths were executed during testing. Coverage data is associated with a specific test session, test launch
+        and application instance to enable measurement of test effectiveness and identification of untested code changes.
+      operationId: postCoverage
+      tags:
+        - data-ingest
+      security:
+        - apiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoveragePayload'
+          application/protobuf:
+            schema:
+              $ref: '#/components/schemas/CoveragePayload'
+      responses:
+        '200':
+          description: Coverage saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
   /api/data-ingest/instances:
     put:
       summary: Persist application instance metadata
@@ -162,34 +115,6 @@ paths:
       responses:
         '200':
           description: Instance saved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/data-ingest/coverage:
-    post:
-      summary: Persist code coverage data
-      description: |
-        Saves detailed code coverage data collected from test executions. The endpoint ingests execution probes (bytecode instrumentation data)
-        that track which methods and code paths were executed during testing. Coverage data is associated with a specific test session, test launch
-        and application instance to enable measurement of test effectiveness and identification of untested code changes.
-      operationId: postCoverage
-      tags:
-        - data-ingest
-      security:
-        - apiKeyAuth: [ ]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CoveragePayload'
-          application/protobuf:
-            schema:
-              $ref: '#/components/schemas/CoveragePayload'
-      responses:
-        '200':
-          description: Coverage saved
           content:
             application/json:
               schema:
@@ -222,15 +147,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-ingest/tests-metadata:
-    post:
-      summary: Persist test definitions and launches in a single operation
+  /api/data-ingest/sessions:
+    put:
+      summary: Persist test session metadata
       description: |
-        Saves test metadata (test definitions and test launches) in a single consolidated API call.
-        This endpoint is an alternative to the separate two-step process of first calling /api/data-ingest/test-definitions
-        and then /api/data-ingest/test-launches. Use this endpoint when you have both test definition metadata and execution results
-        available at the same time and want to persist them together.
-      operationId: postTestsMetadata
+        Saves a test session that groups multiple test launches to represent a cohesive test run (e.g., all tests executed in a single CI/CD pipeline build).        
+        The session metadata also establishes the relationship between test launches (individual test executions) and the application builds
+        being tested.
+      operationId: putTestSession
       tags:
         - data-ingest
       security:
@@ -240,13 +164,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddTestsPayload'
+              $ref: '#/components/schemas/SessionPayload'
           application/protobuf:
             schema:
-              $ref: '#/components/schemas/AddTestsPayload'
+              $ref: '#/components/schemas/SessionPayload'
       responses:
         '200':
-          description: Test metadata saved
+          description: Test sessions saved
           content:
             application/json:
               schema:
@@ -310,14 +234,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/data-ingest/sessions:
-    put:
-      summary: Persist test session metadata
+  /api/data-ingest/tests-metadata:
+    post:
+      summary: Persist test definitions and launches in a single operation
       description: |
-        Saves a test session that groups multiple test launches to represent a cohesive test run (e.g., all tests executed in a single CI/CD pipeline build).        
-        The session metadata also establishes the relationship between test launches (individual test executions) and the application builds
-        being tested.
-      operationId: putTestSession
+        Saves test metadata (test definitions and test launches) in a single consolidated API call.
+        This endpoint is an alternative to the separate two-step process of first calling /api/data-ingest/test-definitions
+        and then /api/data-ingest/test-launches. Use this endpoint when you have both test definition metadata and execution results
+        available at the same time and want to persist them together.
+      operationId: postTestsMetadata
       tags:
         - data-ingest
       security:
@@ -327,130 +252,34 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SessionPayload'
+              $ref: '#/components/schemas/AddTestsPayload'
           application/protobuf:
             schema:
-              $ref: '#/components/schemas/SessionPayload'
+              $ref: '#/components/schemas/AddTestsPayload'
       responses:
         '200':
-          description: Test sessions saved
+          description: Test metadata saved
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/groups/{groupId}/apps/{appId}/exclusion-rules:
+  /api/groups:
     get:
-      summary: Get method exclusion rules for an app
+      summary: Get groups
       description: |
-        Retrieves method exclusion rules for the requested group and application.
-        Each rule defines class name and/or method name patterns used to exclude matching methods
-        from coverage analysis and metrics computation.
-      operationId: getAllExclusionRules
+        Retrieves distinct group IDs that have metrics build data.
+      operationId: getGroups
       tags:
-        - data-management
+        - groups
       security:
         - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
       responses:
         '200':
-          description: List of method exclusion rules for the specified group and application
+          description: List of group IDs
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MethodIgnoreRulesDataResponse'
-    put:
-      summary: Sync method exclusion rules
-      description: |
-        Replaces all existing method exclusion rules for the specified group and application with the provided list.
-        Rules not present in the request body are deleted; rules in the request body are created fresh.
-        Sending an empty array clears all rules for the given group and application.
-      operationId: syncMethodIgnoreRules
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                $ref: '#/components/schemas/ExclusionRulePayload'
-      responses:
-        '200':
-          description: Method exclusion rules updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/tree:
-    get:
-      summary: Browse nested package/class/method tree for a build
-      description: |
-        Returns a nested package→class→method tree built server-side (same nesting/collapse approach as coverage treemap).
-        Method leaves are included for structure treemap rendering; the methods endpoint remains for paged class drill-down.
-        Ignore rules only affect ignored / ignoredMethods flags; they never filter nodes.
-        Response includes roots plus affectedMethods and totalMethods scalars.
-      operationId: getRawMethodTree
-      tags: [data-management]
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - { name: groupId, in: path, required: true, schema: { type: string } }
-        - { name: appId, in: path, required: true, schema: { type: string } }
-        - { name: buildId, in: path, required: true, schema: { type: string } }
-      responses:
-        '200':
-          description: Nested package/class/method tree with total and ignored method counts
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RawMethodTreeDataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/list:
-    get:
-      summary: Browse every method in a class
-      description: Returns methods whether or not they match saved ignore rules; matching methods are marked with ignored=true.
-      operationId: getRawMethods
-      tags: [data-management]
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - { name: groupId, in: path, required: true, schema: { type: string } }
-        - { name: appId, in: path, required: true, schema: { type: string } }
-        - { name: buildId, in: path, required: true, schema: { type: string } }
-        - { name: className, in: query, required: true, schema: { type: string } }
-        - { name: page, in: query, required: false, schema: { type: integer, default: 1, minimum: 1 } }
-        - { name: pageSize, in: query, required: false, schema: { type: integer, default: 100, minimum: 1, maximum: 500 } }
-      responses:
-        '200':
-          description: Paged methods with ignore metadata
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RawMethodPageDataResponse'
-  # Data Management Endpoints
+                $ref: '#/components/schemas/ListDataResponse'
   /api/groups/{groupId}:
     delete:
       summary: Delete all group data (all builds, coverage, tests, methods, instances, metrics)
@@ -460,7 +289,7 @@ paths:
         Returns 400 if no builds exist for the given groupId.
       operationId: deleteGroup
       tags:
-        - data-management
+        - groups
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -477,6 +306,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+  /api/groups/{groupId}/apps:
+    get:
+      summary: Get applications
+      description: |
+        Retrieves a list of all registered applications in Drill4J.
+      operationId: getApplications
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataResponse'
   /api/groups/{groupId}/apps/{appId}:
     delete:
       summary: Delete all app data (all builds, coverage, methods, instances, metrics)
@@ -486,7 +339,7 @@ paths:
         Returns 400 if no builds exist for the given groupId and appId.
       operationId: deleteApp
       tags:
-        - data-management
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -509,219 +362,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}:
-    delete:
-      summary: Delete build data with all associated data (coverage, methods, instances)
-      description: |
-        Permanently deletes a specific application build and all its associated data, including code coverage records,
-        method metadata, and instance deployments. Use this endpoint to clean up obsolete builds or free storage.
-      operationId: deleteBuild
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group containing the build.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application containing the build.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          description: Unique identifier of the build to delete. This is the internal build ID assigned by the system.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Build deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-    get:
-      summary: Get build details
-      operationId: getBuildById
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Build details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/tests/{testProjectId}:
-    delete:
-      summary: Delete test project data with all associated data (coverage, test launches, test sessions, test definitions)
-      description: |
-        Permanently deletes a specific test project and all its associated data, including test session records
-        and code coverage data collected during the project. Use this endpoint to clean up
-        invalid or obsolete test projects.
-      operationId: deleteTestProject
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group containing the test project.
-          schema:
-            type: string
-        - name: testProjectId
-          in: path
-          required: true
-          description: Unique identifier of the test project to delete.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test Project deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/groups/{groupId}/tests/{testProjectId}/sessions/{testSessionId}:
-    delete:
-      summary: Delete test session data with all associated data by test project and test session (coverage, test launches)
-      description: |
-        Permanently deletes a specific test session and all its associated data, including test launch records
-        and code coverage data collected during the session. Use this endpoint to clean up
-        invalid or obsolete test sessions.
-      operationId: deleteTestSessionByProjectId
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group containing the test session.
-          schema:
-            type: string
-        - name: testProjectId
-          in: path
-          required: true
-          description: Unique identifier of the test project to delete.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          description: Unique identifier of the test session to delete.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test Session deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/groups/{groupId}/tests/sessions/{testSessionId}:
-    delete:
-      summary: Delete test session data with all associated data (coverage, test launches)
-      description: |
-        Permanently deletes a specific test session and all its associated data, including test launch records
-        and code coverage data collected during the session. Use this endpoint to clean up
-        invalid or obsolete test sessions.
-      operationId: deleteTestSession
-      tags:
-        - data-management
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group containing the test session.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          description: Unique identifier of the test session to delete.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test Session deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  # Metrics Endpoints
-  /api/groups:
-    get:
-      summary: Get groups
-      description: |
-        Retrieves distinct group IDs that have metrics build data.
-      operationId: getGroups
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      responses:
-        '200':
-          description: List of group IDs
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListDataResponse'
-  /api/groups/{groupId}/apps:
-    get:
-      summary: Get applications
-      description: |
-        Retrieves a list of all registered applications in Drill4J.
-      operationId: getApplications
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: List of applications
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListDataResponse'
   /api/groups/{groupId}/apps/{appId}/branches:
     get:
       summary: Get app branches
@@ -729,7 +369,7 @@ paths:
         Retrieves distinct Git branch names for builds of the specified application.
       operationId: getAppBranches
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -767,862 +407,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/apps/{appId}/env-ids:
-    get:
-      summary: Get app environment IDs
-      description: |
-        Retrieves distinct environment IDs from builds of the specified application.
-      operationId: getAppEnvIds
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated list of environment IDs
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/apps/{appId}/coverage-trends:
-    get:
-      summary: Get app coverage trends
-      description: |
-        Time-series overall coverage ratios across recent builds
-        (Metabase card 71 — Coverage by Builds). Independent of baseline;
-        does not scope to changed methods.
-      operationId: getAppCoverageTrends
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: branches
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: envIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testTags
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: size
-          in: query
-          required: false
-          description: Number of recent builds to include (default 100, max 500).
-          schema:
-            type: integer
-            default: 100
-      responses:
-        '200':
-          description: Coverage trend points ordered oldest to newest
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListDataResponse'
-  /api/groups/{groupId}/apps/{appId}/changes-trends:
-    get:
-      summary: Get app changes trends (code probes + methods)
-      description: |
-        Time-series change-coverage counts from the baseline onward for both
-        probes (code) and methods in each point. Requires baselineBuildId.
-      operationId: getAppChangesTrends
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: baselineBuildId
-          in: query
-          required: true
-          description: Leftmost baseline build; later builds are compared to it.
-          schema:
-            type: string
-        - name: branches
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: envIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testTags
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: size
-          in: query
-          required: false
-          description: Number of builds from the baseline onward (default 100, max 500).
-          schema:
-            type: integer
-            default: 100
-      responses:
-        '200':
-          description: Changes trend points ordered oldest to newest (probes + methods per point)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListDataResponse'
-  /api/groups/{groupId}/test-sessions:
-    get:
-      summary: Get test sessions for a group
-      description: |
-        Retrieves a paginated list of test sessions for a group (one row per session ID).
-        Sessions may span multiple builds; use the session builds endpoint for per-build detail.
-      operationId: getGroupTestSessions
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testTaskIds
-          in: query
-          required: false
-          description: Optional test task identifier filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: createdBys
-          in: query
-          required: false
-          description: Optional creator filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: results
-          in: query
-          required: false
-          description: Optional session result filters (e.g. PASSED, FAILED).
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          description: Optional test project identifier filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          description: Sort field — `sessionStartedAt` or `successRate`.
-          schema:
-            type: string
-        - name: sortOrder
-          in: query
-          required: false
-          description: Sort direction — `ASC` or `DESC`.
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: page
-          in: query
-          description: Page number for pagination (1-based). Defaults to 1.
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          description: Number of items per page. Defaults to a system-defined value.
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated list of test sessions
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/test-sessions/filter-options:
-    get:
-      summary: Get test session filter options
-      description: |
-        Returns distinct values for test session filters scoped to a group and optional build.
-      operationId: getTestSessionFilterOptions
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: field
-          in: query
-          required: true
-          description: Filter field — `testTaskIds`, `createdBys`, or `results`.
-          schema:
-            type: string
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated distinct filter option values
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/builds:
-    get:
-      summary: Get builds affected by a test session
-      operationId: getTestSessionBuilds
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          description: Page number for pagination (1-based). Defaults to 1.
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          required: false
-          description: Number of items per page. Defaults to a system-defined value.
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated builds linked to the test session with per-build coverage
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-        '404':
-          description: Test session not found or group mismatch
-  /api/groups/{groupId}/test-sessions/{testSessionId}:
-    get:
-      summary: Get test session details
-      operationId: getTestSessionById
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test session details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-        '404':
-          description: Test session not found or group mismatch
-  /api/groups/{groupId}/test-sessions/{testSessionId}/coverage:
-    get:
-      summary: Get test session coverage summary
-      operationId: getTestSessionCoverageSummary
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: testDefinitionId
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Session coverage summary (probes and methods)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/definitions:
-    get:
-      summary: Get paginated test definitions for a session
-      operationId: getTestSessionDefinitions
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: query
-          in: query
-          required: false
-          description: Search by test definition id, name, or path
-          schema:
-            type: string
-        - name: page
-          in: query
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated test definitions
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/launches:
-    get:
-      summary: Get test launches for a session
-      operationId: getTestLaunches
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: path
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: testResults
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testTags
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testNames
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [testLaunches, testDuration]
-        - name: sortOrder
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: page
-          in: query
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated test launches
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files:
-    get:
-      summary: Get file-level test launches for a session
-      operationId: getTestFileLaunches
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: testPaths
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: results
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - testDefinitions
-              - testLaunches
-              - passed
-              - failed
-              - skipped
-              - smartSkipped
-              - testDuration
-              - successRate
-        - name: sortOrder
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: page
-          in: query
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Paginated file-level launches
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/filter-options:
-    get:
-      summary: Get filter options for test launches in a session
-      operationId: getTestLaunchFilterOptions
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: path
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Distinct test names, tags, and results
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/page:
-    get:
-      summary: Get the page number of a test launch in the filtered, sorted list
-      operationId: getTestLaunchPage
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: launchId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: path
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: testNames
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testResults
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testTags
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [testLaunches, testDuration]
-        - name: sortOrder
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 1-based page containing the launch
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/filter-options:
-    get:
-      summary: Get filter options for file-level test launches
-      operationId: getTestFileLaunchFilterOptions
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Distinct results, or a paginated path list when page/query/pageSize is set
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/page:
-    get:
-      summary: Get the page number of a test file in the filtered, sorted list
-      operationId: getTestFileLaunchPage
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: path
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: buildId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: testPaths
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: results
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [testDefinitions, testLaunches, passed, failed, skipped, smartSkipped, testDuration, successRate]
-        - name: sortOrder
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: pageSize
-          in: query
-          required: false
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 1-based page containing the test file
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
   /api/groups/{groupId}/apps/{appId}/builds:
     get:
       summary: Get builds
@@ -1630,7 +414,7 @@ paths:
         Retrieves a paginated list of application builds for a specific application.
       operationId: getBuilds
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1703,230 +487,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-probes:
-    get:
-      summary: Get build code coverage by probes
-      operationId: getBuildCoverageByProbes
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: baselineBuildId
-          in: query
-          schema:
-            type: string
-        - name: envId
-          in: query
-          schema:
-            type: string
-        - name: branch
-          in: query
-          schema:
-            type: string
-        - name: testTag
-          in: query
-          schema:
-            type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-      responses:
-        '200':
-          description: Probe coverage slices (covered / missed) for pie chart
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-methods:
-    get:
-      summary: Get build code coverage by methods
-      operationId: getBuildCoverageByMethods
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: baselineBuildId
-          in: query
-          schema:
-            type: string
-        - name: envId
-          in: query
-          schema:
-            type: string
-        - name: branch
-          in: query
-          schema:
-            type: string
-        - name: testTag
-          in: query
-          schema:
-            type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-      responses:
-        '200':
-          description: Method coverage slices (covered / missed) for pie chart
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/summary:
-    get:
-      summary: Get build changes summary
-      operationId: getBuildChangesSummary
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: baselineBuildId
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Change type counts vs baseline
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/similar-builds:
-    get:
-      summary: Get similar builds for baseline selection
-      operationId: getSimilarBuilds
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Similar builds ranked by identity ratio
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListDataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions/summary:
-    get:
-      summary: Get test session stats for a build
-      operationId: getBuildTestSessionStats
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test session and launch counts
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions:
-    get:
-      summary: Get test sessions for a build
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}:
+    delete:
+      summary: Delete build data with all associated data (coverage, methods, instances)
       description: |
-        Retrieves a paginated list of test sessions linked to a specific build.
-      operationId: getBuildTestSessions
+        Permanently deletes a specific application build and all its associated data, including code coverage records,
+        method metadata, and instance deployments. Use this endpoint to clean up obsolete builds or free storage.
+      operationId: deleteBuild
       tags:
-        - metrics
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group containing the build.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application containing the build.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Unique identifier of the build to delete. This is the internal build ID assigned by the system.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Build deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+    get:
+      summary: Get build details
+      operationId: getBuildById
+      tags:
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1947,340 +549,9 @@ paths:
           required: true
           schema:
             type: string
-        - name: testTaskIds
-          in: query
-          required: false
-          description: Optional test task identifier filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: createdBys
-          in: query
-          required: false
-          description: Optional creator filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: results
-          in: query
-          required: false
-          description: Optional session result filters (e.g. PASSED, FAILED).
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          description: Optional test project identifier filters.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: sortBy
-          in: query
-          required: false
-          description: Sort field — `sessionStartedAt` or `successRate`.
-          schema:
-            type: string
-        - name: sortOrder
-          in: query
-          required: false
-          description: Sort direction — `ASC` or `DESC`.
-          schema:
-            type: string
-            enum: [ASC, DESC]
-        - name: page
-          in: query
-          description: Page number for pagination (1-based). Defaults to 1.
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          description: Number of items per page. Defaults to a system-defined value.
-          schema:
-            type: integer
       responses:
         '200':
-          description: Paginated list of test sessions for the build
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PagedDataResponse'
-  /api/metrics/build-diff-report:
-    get:
-      summary: Get build diff report
-      description: |
-        Generates a comprehensive diff report comparing a target build against a baseline build. The report includes
-        summary statistics on code changes (new, modified, deleted methods), overall and per-change-type coverage percentages,
-        risk assessment based on uncovered changes. The target build is identified by
-        instanceId, commitSha, or buildVersion; the baseline build is identified by baselineInstanceId, baselineCommitSha,
-        or baselineBuildVersion.
-      operationId: getBuildDiffReport
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: query
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: query
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: instanceId
-          in: query
-          description: Instance ID of the target build deployment.
-          schema:
-            type: string
-        - name: commitSha
-          in: query
-          description: Git commit SHA of the target build.
-          schema:
-            type: string
-        - name: buildVersion
-          in: query
-          description: Build version of the target build.
-          schema:
-            type: string
-        - name: baselineInstanceId
-          in: query
-          description: Instance ID of the baseline build deployment.
-          schema:
-            type: string
-        - name: baselineCommitSha
-          in: query
-          description: Git commit SHA of the baseline build.
-          schema:
-            type: string
-        - name: baselineBuildVersion
-          in: query
-          description: Build version of the baseline build.
-          schema:
-            type: string
-        - name: coverageThreshold
-          in: query
-          description: Minimum required coverage percentage (0.0–1.0) for the diff report quality gate.
-          schema:
-            type: number
-            format: float
-            default: 1.0
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: Build diff report
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-chart:
-    get:
-      summary: Get coverage treemap
-      description: |
-        Retrieves a hierarchical treemap representation of code coverage data for a specific build. The treemap
-        organizes methods into a package/class hierarchy, where each node contains aggregated coverage statistics.
-      operationId: getCoverageTreemap
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          description: Internal build identifier.
-          schema:
-            type: string
-        - name: testTag
-          in: query
-          description: Optional test tag filter. When specified, only coverage data from tests with this tag is included.
-          schema:
-            type: string
-        - name: envId
-          in: query
-          description: Optional environment identifier filter. When specified, only coverage data from this environment is included.
-          schema:
-            type: string
-        - name: branch
-          in: query
-          description: Optional Git branch filter. When specified, only coverage data from this branch is included.
-          schema:
-            type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          description: Optional test project identifier filters. When specified, only coverage data from these test projects is included.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: packageNamePattern
-          in: query
-          description: Optional package name pattern filter for narrowing results to specific packages.
-          schema:
-            type: string
-        - name: classNamePattern
-          in: query
-          description: Optional class name pattern filter for narrowing results to specific classes.
-          schema:
-            type: string
-        - name: rootId
-          in: query
-          description: Optional root node identifier to retrieve a specific subtree of the treemap hierarchy. Used for drill-down navigation.
-          schema:
-            type: string
-        - name: testSessionId
-          in: query
-          description: Filter coverage by test session ID. When specified, only coverage data from the given test session is included.
-          schema:
-            type: string
-        - name: testDefinitionId
-          in: query
-          description: Filter coverage by test definition ID. Requires testSessionId to be specified. When provided, only coverage data from the specific test definition is included.
-          schema:
-            type: string
-        - name: includeOtherBuilds
-          in: query
-          description: Whether covered probes include aggregated coverage contributed by other builds. Defaults to true.
-          schema:
-            type: boolean
-            default: true
-      responses:
-        '200':
-          description: Coverage treemap data
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/chart:
-    get:
-      summary: Get changes coverage treemap
-      description: |
-        Retrieves a hierarchical treemap representation of code coverage focused only on changed methods
-        between a target build and a baseline build.
-      operationId: getChangesCoverageTreemap
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: buildId
-          in: path
-          required: true
-          description: Internal build identifier.
-          schema:
-            type: string
-        - name: baselineBuildId
-          in: query
-          required: true
-          description: Internal build identifier of the baseline (older) build to compare against.
-          schema:
-            type: string
-        - name: testTag
-          in: query
-          description: Optional test tag filter. When specified, only coverage data from tests with this tag is included.
-          schema:
-            type: string
-        - name: envId
-          in: query
-          description: Optional environment identifier filter. When specified, only coverage data from this environment is included.
-          schema:
-            type: string
-        - name: branch
-          in: query
-          description: Optional Git branch filter. When specified, only coverage data from this branch is included.
-          schema:
-            type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          description: Optional test project identifier filters. When specified, only coverage data from these test projects is included.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: packageNamePattern
-          in: query
-          description: Optional package name pattern filter for narrowing results to specific packages.
-          schema:
-            type: string
-        - name: classNamePattern
-          in: query
-          description: Optional class name pattern filter for narrowing results to specific classes.
-          schema:
-            type: string
-        - name: rootId
-          in: query
-          description: Optional root node identifier to retrieve a specific subtree of the treemap hierarchy.
-          schema:
-            type: string
-        - name: page
-          in: query
-          description: Page number for pagination (1-based). Defaults to 1 if not specified.
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          description: Number of items per page. Defaults to a system-defined value if not specified.
-          schema:
-            type: integer
-        - name: includeDeleted
-          in: query
-          description: Whether to include methods that were deleted in the target build (present in baseline but absent in target). Defaults to false.
-          schema:
-            type: boolean
-        - name: includeEqual
-          in: query
-          description: Whether to include methods that are unchanged between builds. Defaults to false.
-          schema:
-            type: boolean
-        - name: includeOtherBuilds
-          in: query
-          description: Whether covered probes include aggregated coverage contributed by other builds. Defaults to true.
-          schema:
-            type: boolean
-            default: true
-      responses:
-        '200':
-          description: Changes coverage treemap data
+          description: Build details
           content:
             application/json:
               schema:
@@ -2296,7 +567,7 @@ paths:
         Default sort is aggregated missed probes descending.
       operationId: getBuildChanges
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2413,14 +684,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/methods:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/chart:
     get:
-      summary: Get coverage by methods for a build
+      summary: Get changes coverage treemap
       description: |
-        Retrieves a paginated list of methods with their code coverage data for a specific build.
-      operationId: getCoverageByMethods
+        Retrieves a hierarchical treemap representation of code coverage focused only on changed methods
+        between a target build and a baseline build.
+      operationId: getChangesCoverageTreemap
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2440,6 +712,12 @@ paths:
           in: path
           required: true
           description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
           schema:
             type: string
         - name: testTag
@@ -2465,32 +743,21 @@ paths:
             type: array
             items:
               type: string
-        - name: packageName
+        - name: packageNamePattern
           in: query
-          description: Optional package name filter for narrowing results to specific packages.
+          description: Optional package name pattern filter for narrowing results to specific packages.
           schema:
             type: string
-        - name: className
+        - name: classNamePattern
           in: query
-          description: Optional class name filter for narrowing results to specific classes.
+          description: Optional class name pattern filter for narrowing results to specific classes.
           schema:
             type: string
-        - name: sortBy
+        - name: rootId
           in: query
-          description: |
-            Field to sort results by. When omitted, results are ordered by method id ascending.
-            Supported values:
-            - coverageRatio — probe coverage percentage
-            - probesCount — total probes count
-            - coveredProbes — covered probes count
+          description: Optional root node identifier to retrieve a specific subtree of the treemap hierarchy.
           schema:
             type: string
-        - name: sortOrder
-          in: query
-          description: Sort direction. Defaults to ASC when sortBy is set.
-          schema:
-            type: string
-            enum: [ASC, DESC]
         - name: page
           in: query
           description: Page number for pagination (1-based). Defaults to 1 if not specified.
@@ -2501,19 +768,35 @@ paths:
           description: Number of items per page. Defaults to a system-defined value if not specified.
           schema:
             type: integer
+        - name: includeDeleted
+          in: query
+          description: Whether to include methods that were deleted in the target build (present in baseline but absent in target). Defaults to false.
+          schema:
+            type: boolean
+        - name: includeEqual
+          in: query
+          description: Whether to include methods that are unchanged between builds. Defaults to false.
+          schema:
+            type: boolean
+        - name: includeOtherBuilds
+          in: query
+          description: Whether covered probes include aggregated coverage contributed by other builds. Defaults to true.
+          schema:
+            type: boolean
+            default: true
       responses:
         '200':
-          description: Method list with coverage data
+          description: Changes coverage treemap data
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/packages:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes/summary:
     get:
-      summary: Get aggregated package coverage for a build
-      operationId: getCoverageByPackage
+      summary: Get build changes summary
+      operationId: getBuildChangesSummary
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2532,51 +815,26 @@ paths:
         - name: buildId
           in: path
           required: true
-          description: Internal build identifier.
           schema:
             type: string
-        - name: testTags
+        - name: baselineBuildId
           in: query
-          description: Optional test tag filters for coverage.
+          required: true
           schema:
-            type: array
-            items:
-              type: string
-        - name: envIds
-          in: query
-          description: Optional environment identifier filters for coverage.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: branches
-          in: query
-          description: Optional Git branch filters for coverage.
-          schema:
-            type: array
-            items:
-              type: string
-        - name: testProjectIds
-          in: query
-          required: false
-          description: Optional test project identifier filters for coverage.
-          schema:
-            type: array
-            items:
-              type: string
+            type: string
       responses:
         '200':
-          description: Package coverage aggregates
+          description: Change type counts vs baseline
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                $ref: '#/components/schemas/DataResponse'
   /api/groups/{groupId}/apps/{appId}/builds/{buildId}/classes:
     get:
       summary: Get aggregated class coverage for a build
       operationId: getCoverageByClass
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2686,16 +944,127 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDataResponse'
-  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-tests:
-    post:
-      summary: Get impacted tests
-      description: |
-        Retrieves a paginated list of tests that are impacted by code changes between a target build and a baseline build.
-        Impact analysis identifies which tests previously covered methods that have been modified, added, or deleted.
-        Accepts filters via JSON request body (including lists such as excludeMethodSignatures) that are impractical as query parameters.
-      operationId: postImpactedTests
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-methods:
+    get:
+      summary: Get build code coverage by methods
+      operationId: getBuildCoverageByMethods
       tags:
-        - metrics
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          schema:
+            type: string
+        - name: envId
+          in: query
+          schema:
+            type: string
+        - name: branch
+          in: query
+          schema:
+            type: string
+        - name: testTag
+          in: query
+          schema:
+            type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: Method coverage slices (covered / missed) for pie chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-by-probes:
+    get:
+      summary: Get build code coverage by probes
+      operationId: getBuildCoverageByProbes
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          schema:
+            type: string
+        - name: envId
+          in: query
+          schema:
+            type: string
+        - name: branch
+          in: query
+          schema:
+            type: string
+        - name: testTag
+          in: query
+          schema:
+            type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: Probe coverage slices (covered / missed) for pie chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/coverage-chart:
+    get:
+      summary: Get coverage treemap
+      description: |
+        Retrieves a hierarchical treemap representation of code coverage data for a specific build. The treemap
+        organizes methods into a package/class hierarchy, where each node contains aggregated coverage statistics.
+      operationId: getCoverageTreemap
+      tags:
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2717,25 +1086,67 @@ paths:
           description: Internal build identifier.
           schema:
             type: string
-        - name: baselineBuildId
+        - name: testTag
           in: query
-          required: true
-          description: Internal build identifier of the baseline (older) build to compare against.
+          description: Optional test tag filter. When specified, only coverage data from tests with this tag is included.
           schema:
             type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImpactedTestsRequest'
+        - name: envId
+          in: query
+          description: Optional environment identifier filter. When specified, only coverage data from this environment is included.
+          schema:
+            type: string
+        - name: branch
+          in: query
+          description: Optional Git branch filter. When specified, only coverage data from this branch is included.
+          schema:
+            type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          description: Optional test project identifier filters. When specified, only coverage data from these test projects is included.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: packageNamePattern
+          in: query
+          description: Optional package name pattern filter for narrowing results to specific packages.
+          schema:
+            type: string
+        - name: classNamePattern
+          in: query
+          description: Optional class name pattern filter for narrowing results to specific classes.
+          schema:
+            type: string
+        - name: rootId
+          in: query
+          description: Optional root node identifier to retrieve a specific subtree of the treemap hierarchy. Used for drill-down navigation.
+          schema:
+            type: string
+        - name: testSessionId
+          in: query
+          description: Filter coverage by test session ID. When specified, only coverage data from the given test session is included.
+          schema:
+            type: string
+        - name: testDefinitionId
+          in: query
+          description: Filter coverage by test definition ID. Requires testSessionId to be specified. When provided, only coverage data from the specific test definition is included.
+          schema:
+            type: string
+        - name: includeOtherBuilds
+          in: query
+          description: Whether covered probes include aggregated coverage contributed by other builds. Defaults to true.
+          schema:
+            type: boolean
+            default: true
       responses:
         '200':
-          description: List of impacted tests
+          description: Coverage treemap data
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListDataResponse'
+                $ref: '#/components/schemas/DataResponse'
   /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-methods:
     get:
       summary: Get impacted methods
@@ -2745,7 +1156,7 @@ paths:
         which changed methods are covered (or uncovered) by existing tests.
       operationId: getImpactedMethods
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2851,7 +1262,7 @@ paths:
         complex values that are impractical to pass as query parameters.
       operationId: postImpactedMethods
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2892,31 +1303,2102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
-  /api/metrics/sync:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-tests:
     post:
-      summary: Synchronize metrics
+      summary: Get impacted tests
       description: |
-        Triggers an immediate incremental ETL (Extract-Transform-Load) job to synchronize computed metrics data
-        with newly ingested raw data. Requires the ADMIN role.
-      operationId: syncMetrics
+        Retrieves a paginated list of tests that are impacted by code changes between a target build and a baseline build.
+        Impact analysis identifies which tests previously covered methods that have been modified, added, or deleted.
+        Accepts filters via JSON request body (including lists such as excludeMethodSignatures) that are impractical as query parameters.
+      operationId: postImpactedTests
       tags:
-        - metrics
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
-          description: Group ID to synchronize metrics for. If not provided, synchronizes metrics for all groups.
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImpactedTestsRequest'
+      responses:
+        '200':
+          description: List of impacted tests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/methods:
+    get:
+      summary: Get coverage by methods for a build
+      description: |
+        Retrieves a paginated list of methods with their code coverage data for a specific build.
+      operationId: getCoverageByMethods
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: testTag
+          in: query
+          description: Optional test tag filter. When specified, only coverage data from tests with this tag is included.
+          schema:
+            type: string
+        - name: envId
+          in: query
+          description: Optional environment identifier filter. When specified, only coverage data from this environment is included.
+          schema:
+            type: string
+        - name: branch
+          in: query
+          description: Optional Git branch filter. When specified, only coverage data from this branch is included.
+          schema:
+            type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          description: Optional test project identifier filters. When specified, only coverage data from these test projects is included.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: packageName
+          in: query
+          description: Optional package name filter for narrowing results to specific packages.
+          schema:
+            type: string
+        - name: className
+          in: query
+          description: Optional class name filter for narrowing results to specific classes.
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          description: |
+            Field to sort results by. When omitted, results are ordered by method id ascending.
+            Supported values:
+            - coverageRatio — probe coverage percentage
+            - probesCount — total probes count
+            - coveredProbes — covered probes count
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Sort direction. Defaults to ASC when sortBy is set.
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          description: Page number for pagination (1-based). Defaults to 1 if not specified.
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          description: Number of items per page. Defaults to a system-defined value if not specified.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Method list with coverage data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/packages:
+    get:
+      summary: Get aggregated package coverage for a build
+      operationId: getCoverageByPackage
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: testTags
+          in: query
+          description: Optional test tag filters for coverage.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: envIds
+          in: query
+          description: Optional environment identifier filters for coverage.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: branches
+          in: query
+          description: Optional Git branch filters for coverage.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          description: Optional test project identifier filters for coverage.
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: Package coverage aggregates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/list:
+    get:
+      summary: Browse every method in a class
+      description: Returns methods whether or not they match saved ignore rules; matching methods are marked with ignored=true.
+      operationId: getRawMethods
+      tags: [applications]
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: string } }
+        - { name: appId, in: path, required: true, schema: { type: string } }
+        - { name: buildId, in: path, required: true, schema: { type: string } }
+        - { name: className, in: query, required: true, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, default: 100, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: Paged methods with ignore metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RawMethodPageDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/raw-methods/tree:
+    get:
+      summary: Browse nested package/class/method tree for a build
+      description: |
+        Returns a nested package→class→method tree built server-side (same nesting/collapse approach as coverage treemap).
+        Method leaves are included for structure treemap rendering; the methods endpoint remains for paged class drill-down.
+        Ignore rules only affect ignored / ignoredMethods flags; they never filter nodes.
+        Response includes roots plus affectedMethods and totalMethods scalars.
+      operationId: getRawMethodTree
+      tags: [applications]
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - { name: groupId, in: path, required: true, schema: { type: string } }
+        - { name: appId, in: path, required: true, schema: { type: string } }
+        - { name: buildId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Nested package/class/method tree with total and ignored method counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RawMethodTreeDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/similar-builds:
+    get:
+      summary: Get similar builds for baseline selection
+      operationId: getSimilarBuilds
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Similar builds ranked by identity ratio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions:
+    get:
+      summary: Get test sessions for a build
+      description: |
+        Retrieves a paginated list of test sessions linked to a specific build.
+      operationId: getBuildTestSessions
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: testTaskIds
+          in: query
+          required: false
+          description: Optional test task identifier filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: createdBys
+          in: query
+          required: false
+          description: Optional creator filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: results
+          in: query
+          required: false
+          description: Optional session result filters (e.g. PASSED, FAILED).
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          description: Optional test project identifier filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          description: Sort field — `sessionStartedAt` or `successRate`.
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sort direction — `ASC` or `DESC`.
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          description: Page number for pagination (1-based). Defaults to 1.
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          description: Number of items per page. Defaults to a system-defined value.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of test sessions for the build
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-sessions/summary:
+    get:
+      summary: Get test session stats for a build
+      operationId: getBuildTestSessionStats
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test session and launch counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/changes-trends:
+    get:
+      summary: Get app changes trends (code probes + methods)
+      description: |
+        Time-series change-coverage counts from the baseline onward for both
+        probes (code) and methods in each point. Requires baselineBuildId.
+      operationId: getAppChangesTrends
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Leftmost baseline build; later builds are compared to it.
+          schema:
+            type: string
+        - name: branches
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: envIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testTags
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: size
+          in: query
+          required: false
+          description: Number of builds from the baseline onward (default 100, max 500).
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Changes trend points ordered oldest to newest (probes + methods per point)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataResponse'
+  /api/groups/{groupId}/apps/{appId}/coverage-trends:
+    get:
+      summary: Get app coverage trends
+      description: |
+        Time-series overall coverage ratios across recent builds
+        (Metabase card 71 — Coverage by Builds). Independent of baseline;
+        does not scope to changed methods.
+      operationId: getAppCoverageTrends
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: branches
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: envIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testTags
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: size
+          in: query
+          required: false
+          description: Number of recent builds to include (default 100, max 500).
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Coverage trend points ordered oldest to newest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataResponse'
+  /api/groups/{groupId}/apps/{appId}/env-ids:
+    get:
+      summary: Get app environment IDs
+      description: |
+        Retrieves distinct environment IDs from builds of the specified application.
+      operationId: getAppEnvIds
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of environment IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/apps/{appId}/exclusion-rules:
+    get:
+      summary: Get method exclusion rules for an app
+      description: |
+        Retrieves method exclusion rules for the requested group and application.
+        Each rule defines class name and/or method name patterns used to exclude matching methods
+        from coverage analysis and metrics computation.
+      operationId: getAllExclusionRules
+      tags:
+        - settings
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of method exclusion rules for the specified group and application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MethodIgnoreRulesDataResponse'
+    put:
+      summary: Sync method exclusion rules
+      description: |
+        Replaces all existing method exclusion rules for the specified group and application with the provided list.
+        Rules not present in the request body are deleted; rules in the request body are created fresh.
+        Sending an empty array clears all rules for the given group and application.
+      operationId: syncMethodIgnoreRules
+      tags:
+        - settings
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExclusionRulePayload'
+      responses:
+        '200':
+          description: Method exclusion rules updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+
+  /api/groups/{groupId}/apps/{appId}/quality-gates/impact:
+    get:
+      summary: Get impact quality gate targets for an app
+      operationId: getAppImpactGateTargets
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App impact gate targets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    put:
+      summary: Save impact quality gate targets for an app
+      operationId: putAppImpactGateTargets
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppImpactGateTargets'
+      responses:
+        '200':
+          description: App impact targets saved
+
+  # Apps Endpoints
+  /api/groups/{groupId}/apps/{appId}/quality-gates/overall:
+    get:
+      summary: Get overall quality gate targets for an app
+      operationId: getAppOverallGateTargets
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App overall gate targets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    put:
+      summary: Save overall quality gate targets for an app
+      operationId: putAppOverallGateTargets
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppOverallGateTargets'
+      responses:
+        '200':
+          description: App overall targets saved
+
+  # Release Track Endpoints
+  /api/groups/{groupId}/release-tracks:
+    post:
+      summary: Create a release track
+      operationId: createReleaseTrack
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseTrackPayload'
+      responses:
+        '200':
+          description: Track created
+        '409':
+          description: Track already exists
+
+  /api/groups/{groupId}/release-tracks/list:
+    get:
+      summary: Lightweight list of release tracks for dropdowns
+      operationId: listReleaseTracksLight
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lightweight list of release tracks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones:
+    put:
+      summary: Create or replace a milestone
+      operationId: upsertMilestone
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MilestonePayload'
+      responses:
+        '200':
+          description: Milestone created or replaced
+
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/list:
+    get:
+      summary: Lightweight list of milestones for dropdowns
+      operationId: listMilestonesLight
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lightweight list of milestones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/impact:
+    get:
+      summary: Get impact quality gate targets for a milestone
+      operationId: getMilestoneImpactTargets
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App impact gate targets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    put:
+      summary: Save impact quality gate targets for a milestone
+      operationId: saveMilestoneImpactTargets
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImpactQualityGateTargets'
+      responses:
+        '200':
+          description: Impact targets saved
+
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/overall:
+    get:
+      summary: Get overall quality gate targets for a milestone
+      operationId: getMilestoneOverallTargets
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App overall gate targets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    put:
+      summary: Save overall quality gate targets for a milestone
+      operationId: saveMilestoneOverallTargets
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverallQualityGateTargets'
+      responses:
+        '200':
+          description: Overall targets saved
+  # Settings Endpoints
+  /api/groups/{groupId}/settings:
+    get:
+      summary: Get group settings
+      description: |
+        Retrieves the configuration settings for a specific application group.
+      operationId: getGroupSettingsById
+      tags:
+        - settings
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group whose settings are being retrieved.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Group settings retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    put:
+      summary: Save group settings
+      description: |
+        Creates or updates configuration settings for a specific application group. 
+        If settings already exist for the group, they are overwritten with the new values.
+      operationId: updateGroupSettingsById
+      tags:
+        - settings
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group whose settings are being saved.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupSettingsPayload'
+      responses:
+        '200':
+          description: Group settings saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+    delete:
+      summary: Delete group settings
+      description: |
+        Removes all configuration settings for a specific application group, resetting them to system defaults.
+        After deletion, the group will use the global default values.
+      operationId: deleteGroupSettingsById
+      tags:
+        - settings
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group whose settings are being deleted.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Group settings deleted successfully
+  /api/groups/{groupId}/test-projects/{testProjectId}:
+    delete:
+      summary: Delete test project data with all associated data (coverage, test launches, test sessions, test definitions)
+      description: |
+        Permanently deletes a specific test project and all its associated data, including test session records
+        and code coverage data collected during the project. Use this endpoint to clean up
+        invalid or obsolete test projects.
+      operationId: deleteTestProject
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group containing the test project.
+          schema:
+            type: string
+        - name: testProjectId
+          in: path
+          required: true
+          description: Unique identifier of the test project to delete.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test Project deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/groups/{groupId}/test-projects/{testProjectId}/sessions/{testSessionId}:
+    delete:
+      summary: Delete test session data with all associated data by test project and test session (coverage, test launches)
+      description: |
+        Permanently deletes a specific test session and all its associated data, including test launch records
+        and code coverage data collected during the session. Use this endpoint to clean up
+        invalid or obsolete test sessions.
+      operationId: deleteTestSessionByProjectId
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group containing the test session.
+          schema:
+            type: string
+        - name: testProjectId
+          in: path
+          required: true
+          description: Unique identifier of the test project to delete.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          description: Unique identifier of the test session to delete.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test Session deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/groups/{groupId}/test-sessions:
+    get:
+      summary: Get test sessions for a group
+      description: |
+        Retrieves a paginated list of test sessions for a group (one row per session ID).
+        Sessions may span multiple builds; use the session builds endpoint for per-build detail.
+      operationId: getGroupTestSessions
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testTaskIds
+          in: query
+          required: false
+          description: Optional test task identifier filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: createdBys
+          in: query
+          required: false
+          description: Optional creator filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: results
+          in: query
+          required: false
+          description: Optional session result filters (e.g. PASSED, FAILED).
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testProjectIds
+          in: query
+          required: false
+          description: Optional test project identifier filters.
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          description: Sort field — `sessionStartedAt` or `successRate`.
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sort direction — `ASC` or `DESC`.
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          description: Page number for pagination (1-based). Defaults to 1.
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          description: Number of items per page. Defaults to a system-defined value.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of test sessions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/test-sessions/filter-options:
+    get:
+      summary: Get test session filter options
+      description: |
+        Returns distinct values for test session filters scoped to a group and optional build.
+      operationId: getTestSessionFilterOptions
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: field
+          in: query
+          required: true
+          description: Filter field — `testTaskIds`, `createdBys`, or `results`.
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated distinct filter option values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}:
+    get:
+      summary: Get test session details
+      operationId: getTestSessionById
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
           in: query
           required: false
           schema:
             type: string
       responses:
         '200':
-          description: Metrics were synchronized
+          description: Test session details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+        '404':
+          description: Test session not found or group mismatch
+  /api/groups/{groupId}/test-sessions/{testSessionId}/builds:
+    get:
+      summary: Get builds affected by a test session
+      operationId: getTestSessionBuilds
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page number for pagination (1-based). Defaults to 1.
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          description: Number of items per page. Defaults to a system-defined value.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated builds linked to the test session with per-build coverage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+        '404':
+          description: Test session not found or group mismatch
+  /api/groups/{groupId}/test-sessions/{testSessionId}/coverage:
+    get:
+      summary: Get test session coverage summary
+      operationId: getTestSessionCoverageSummary
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: testDefinitionId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session coverage summary (probes and methods)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/definitions:
+    get:
+      summary: Get paginated test definitions for a session
+      operationId: getTestSessionDefinitions
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          description: Search by test definition id, name, or path
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated test definitions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches:
+    get:
+      summary: Get test launches for a session
+      operationId: getTestLaunches
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: testResults
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testTags
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testNames
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [testLaunches, testDuration]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated test launches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/filter-options:
+    get:
+      summary: Get filter options for test launches in a session
+      operationId: getTestLaunchFilterOptions
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Distinct test names, tags, and results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/launches/page:
+    get:
+      summary: Get the page number of a test launch in the filtered, sorted list
+      operationId: getTestLaunchPage
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: launchId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: testNames
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testResults
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: testTags
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [testLaunches, testDuration]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 1-based page containing the launch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files:
+    get:
+      summary: Get file-level test launches for a session
+      operationId: getTestFileLaunches
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: testPaths
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: results
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - testDefinitions
+              - testLaunches
+              - passed
+              - failed
+              - skipped
+              - smartSkipped
+              - testDuration
+              - successRate
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated file-level launches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/filter-options:
+    get:
+      summary: Get filter options for file-level test launches
+      operationId: getTestFileLaunchFilterOptions
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Distinct results, or a paginated path list when page/query/pageSize is set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/test-files/page:
+    get:
+      summary: Get the page number of a test file in the filtered, sorted list
+      operationId: getTestFileLaunchPage
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: testPaths
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: results
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [testDefinitions, testLaunches, passed, failed, skipped, smartSkipped, testDuration, successRate]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 1-based page containing the test file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  # API Key Management Routes (admin — matches ApiKeyManagementRoutes @Resource("/keys"))
+  /api/keys:
+    get:
+      summary: Get API keys
+      description: |
+        Retrieves a list of all API keys across all users in the system.
+      operationId: getApiKeys
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      responses:
+        '200':
+          description: List of API keys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListDataResponse'
+  /api/keys/{id}:
+    delete:
+      summary: Delete API key
+      description: |
+        Deletes any API key by its ID.
+      operationId: deleteApiKeyById
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique numeric identifier of the API key to delete.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: API Key successfully deleted
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+  /api/metrics/build-diff-report:
+    get:
+      summary: Get build diff report
+      description: |
+        Generates a comprehensive diff report comparing a target build against a baseline build. The report includes
+        summary statistics on code changes (new, modified, deleted methods), overall and per-change-type coverage percentages,
+        risk assessment based on uncovered changes. The target build is identified by
+        instanceId, commitSha, or buildVersion; the baseline build is identified by baselineInstanceId, baselineCommitSha,
+        or baselineBuildVersion.
+      operationId: getBuildDiffReport
+      tags:
+        - metrics
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: query
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: instanceId
+          in: query
+          description: Instance ID of the target build deployment.
+          schema:
+            type: string
+        - name: commitSha
+          in: query
+          description: Git commit SHA of the target build.
+          schema:
+            type: string
+        - name: buildVersion
+          in: query
+          description: Build version of the target build.
+          schema:
+            type: string
+        - name: baselineInstanceId
+          in: query
+          description: Instance ID of the baseline build deployment.
+          schema:
+            type: string
+        - name: baselineCommitSha
+          in: query
+          description: Git commit SHA of the baseline build.
+          schema:
+            type: string
+        - name: baselineBuildVersion
+          in: query
+          description: Build version of the baseline build.
+          schema:
+            type: string
+        - name: coverageThreshold
+          in: query
+          description: Minimum required coverage percentage (0.0–1.0) for the diff report quality gate.
+          schema:
+            type: number
+            format: float
+            default: 1.0
+        - name: freshAfter
+          in: query
+          required: false
+          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Build diff report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  # Metrics Jobs Endpoints
+  /api/metrics/jobs:
+    get:
+      summary: Get active ETL jobs
+      description: |
+        Retrieves a list of currently active (running) ETL jobs for an application group. Optionally filter by day range
+        to see jobs processing specific date ranges. Requires the ADMIN role.
+      operationId: getActiveEtlJobs
+      tags:
+        - jobs
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: query
+          required: false
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: fromDay
+          in: query
+          required: false
+          description: Optional inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter active jobs by day range.
+          schema:
+            type: string
+            format: date
+        - name: toDay
+          in: query
+          required: false
+          description: Optional inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter active jobs by day range. Used together with fromDay.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of active ETL jobs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+    delete:
+      summary: Cancel ETL jobs
+      description: |
+        Cancels all currently running ETL jobs, optionally filtered by group and day range. Requires the ADMIN role.
+      operationId: cancelEtlJobs
+      tags:
+        - jobs
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          description: Group ID to cancel jobs for. If not provided, cancels jobs for all groups.
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: fromDay
+          description: >
+            Inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter jobs to cancel by day range.
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: toDay
+          description: >
+            Inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter jobs to cancel by day range. Used together with fromDay.
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of cancelled ETL jobs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/metrics/jobs/last-processed-timestamp:
+    get:
+      summary: Get last processed timestamp
+      description: |
+        Retrieves the timestamp of the last successfully processed record during ETL refresh for a specific application group.
+        This indicates how recent the computed metrics data is. Available to USER and ADMIN roles.
+      operationId: getLastProcessedTimestamp
+      tags:
+        - jobs
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Last processed timestamp retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/metrics/jobs/status:
+    get:
+      summary: Get refresh status
+      description: |
+        Retrieves the daily status of the metrics ETL (Extract-Transform-Load) refresh process for a specific
+        application group, optionally filtered by day range. Available to USER and ADMIN roles.
+      operationId: metricsRefreshStatus
+      tags:
+        - jobs
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          description: Unique identifier for the application group whose refresh status is being queried.
+          schema:
+            type: string
+        - name: fromDay
+          in: query
+          required: false
+          description: Optional inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter refresh status by day range.
+          schema:
+            type: string
+            format: date
+        - name: toDay
+          in: query
+          required: false
+          description: Optional inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter refresh status by day range. Used together with fromDay.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Metrics status was retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
   /api/metrics/reload:
     post:
       summary: Reload metrics
@@ -2925,7 +3407,7 @@ paths:
         Requires the ADMIN role.
       operationId: reloadMetrics
       tags:
-        - metrics
+        - jobs
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -2975,148 +3457,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/metrics/jobs:
-    get:
-      summary: Get active ETL jobs
+  /api/metrics/sync:
+    post:
+      summary: Synchronize metrics
       description: |
-        Retrieves a list of currently active (running) ETL jobs for an application group. Optionally filter by day range
-        to see jobs processing specific date ranges. Requires the ADMIN role.
-      operationId: getActiveEtlJobs
+        Triggers an immediate incremental ETL (Extract-Transform-Load) job to synchronize computed metrics data
+        with newly ingested raw data. Requires the ADMIN role.
+      operationId: syncMetrics
       tags:
-        - metrics
+        - jobs
       security:
         - apiKeyAuth: [ ]
       parameters:
         - name: groupId
+          description: Group ID to synchronize metrics for. If not provided, synchronizes metrics for all groups.
           in: query
           required: false
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: fromDay
-          in: query
-          required: false
-          description: Optional inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter active jobs by day range.
-          schema:
-            type: string
-            format: date
-        - name: toDay
-          in: query
-          required: false
-          description: Optional inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter active jobs by day range. Used together with fromDay.
-          schema:
-            type: string
-            format: date
-      responses:
-        '200':
-          description: List of active ETL jobs
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    delete:
-      summary: Cancel ETL jobs
-      description: |
-        Cancels all currently running ETL jobs, optionally filtered by group and day range. Requires the ADMIN role.
-      operationId: cancelEtlJobs
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          description: Group ID to cancel jobs for. If not provided, cancels jobs for all groups.
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: fromDay
-          description: >
-            Inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter jobs to cancel by day range.
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date
-        - name: toDay
-          description: >
-            Inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter jobs to cancel by day range. Used together with fromDay.
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date
-      responses:
-        '200':
-          description: List of cancelled ETL jobs
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/metrics/jobs/status:
-    get:
-      summary: Get refresh status
-      description: |
-        Retrieves the daily status of the metrics ETL (Extract-Transform-Load) refresh process for a specific
-        application group, optionally filtered by day range. Available to USER and ADMIN roles.
-      operationId: metricsRefreshStatus
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: query
-          required: true
-          description: Unique identifier for the application group whose refresh status is being queried.
-          schema:
-            type: string
-        - name: fromDay
-          in: query
-          required: false
-          description: Optional inclusive start day (ISO-8601 date, e.g. 2024-01-31) to filter refresh status by day range.
-          schema:
-            type: string
-            format: date
-        - name: toDay
-          in: query
-          required: false
-          description: Optional inclusive end day (ISO-8601 date, e.g. 2024-02-29) to filter refresh status by day range. Used together with fromDay.
-          schema:
-            type: string
-            format: date
-      responses:
-        '200':
-          description: Metrics status was retrieved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/metrics/jobs/last-processed-timestamp:
-    get:
-      summary: Get last processed timestamp
-      description: |
-        Retrieves the timestamp of the last successfully processed record during ETL refresh for a specific application group.
-        This indicates how recent the computed metrics data is. Available to USER and ADMIN roles.
-      operationId: getLastProcessedTimestamp
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: query
-          required: true
-          description: Unique identifier for the application group.
           schema:
             type: string
       responses:
         '200':
-          description: Last processed timestamp retrieved
+          description: Metrics were synchronized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/MessageResponse'
   # User Authentication Routes
   /api/sign-in:
     post:
@@ -3139,6 +3504,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
+  /api/sign-out:
+    post:
+      summary: Sign out
+      description: |
+        Signs the current user out by clearing the JWT authentication cookie.
+      operationId: signOut
+      tags:
+        - auth
+      responses:
+        '200':
+          description: User successfully signed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
   /api/sign-up:
     post:
       summary: Sign up
@@ -3161,39 +3541,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/sign-out:
-    post:
-      summary: Sign out
-      description: |
-        Signs the current user out by clearing the JWT authentication cookie.
-      operationId: signOut
-      tags:
-        - auth
-      responses:
-        '200':
-          description: User successfully signed out
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-  /api/user-info:
-    get:
-      summary: Get user info
-      description: |
-        Retrieves profile information for the currently authenticated user, including username, role, and
-        registration status.
-      operationId: getUserInfo
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      responses:
-        '200':
-          description: User info retrieved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
   /api/update-password:
     post:
       summary: Update password
@@ -3218,6 +3565,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+  /api/user-info:
+    get:
+      summary: Get user info
+      description: |
+        Retrieves profile information for the currently authenticated user, including username, role, and
+        registration status.
+      operationId: getUserInfo
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      responses:
+        '200':
+          description: User info retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  # User API Key Routes
+  /api/user-keys:
+    get:
+      summary: Get user API keys
+      description: |
+        Retrieves all API keys owned by the currently authenticated user.
+      operationId: getUserApiKeys
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      responses:
+        '200':
+          description: List of user API keys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListDataResponse'
+    post:
+      summary: Generate user API key
+      description: |
+        Generates a new API key for the currently authenticated user. The API key value is returned only once in the response - it cannot be
+        retrieved again after creation, so it must be stored securely by the client.
+      operationId: generateUserApiKey
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateApiKeyPayload'
+      responses:
+        '200':
+          description: API Key successfully generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/user-keys/{id}:
+    delete:
+      summary: Delete user API key
+      description: |
+        Deletes a specific API key owned by the currently authenticated user.
+      operationId: deleteUserApiKeyById
+      tags:
+        - auth
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Unique numeric identifier of the API key to delete.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: API Key successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
   # User Management Routes
   /api/users:
     get:
@@ -3338,30 +3770,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/users/{userId}/unblock:
-    patch:
-      summary: Unblock user
-      description: |
-        Unblocks a previously blocked user account, restoring their ability to authenticate and access the system.
-      operationId: unblockUserById
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          description: Unique numeric identifier of the user to unblock.
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: User successfully unblocked
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
   /api/users/{userId}/reset-password:
     patch:
       summary: Reset user password
@@ -3386,469 +3794,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  # User API Key Routes
-  /api/user-keys:
-    get:
-      summary: Get user API keys
+  /api/users/{userId}/unblock:
+    patch:
+      summary: Unblock user
       description: |
-        Retrieves all API keys owned by the currently authenticated user.
-      operationId: getUserApiKeys
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      responses:
-        '200':
-          description: List of user API keys
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ListDataResponse'
-    post:
-      summary: Generate user API key
-      description: |
-        Generates a new API key for the currently authenticated user. The API key value is returned only once in the response - it cannot be
-        retrieved again after creation, so it must be stored securely by the client.
-      operationId: generateUserApiKey
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenerateApiKeyPayload'
-      responses:
-        '200':
-          description: API Key successfully generated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/user-keys/{id}:
-    delete:
-      summary: Delete user API key
-      description: |
-        Deletes a specific API key owned by the currently authenticated user.
-      operationId: deleteUserApiKeyById
+        Unblocks a previously blocked user account, restoring their ability to authenticate and access the system.
+      operationId: unblockUserById
       tags:
         - auth
       security:
         - apiKeyAuth: [ ]
       parameters:
-        - name: id
+        - name: userId
           in: path
           required: true
-          description: Unique numeric identifier of the API key to delete.
+          description: Unique numeric identifier of the user to unblock.
           schema:
             type: integer
       responses:
         '200':
-          description: API Key successfully deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-  # API Key Management Routes (admin — matches ApiKeyManagementRoutes @Resource("/keys"))
-  /api/keys:
-    get:
-      summary: Get API keys
-      description: |
-        Retrieves a list of all API keys across all users in the system.
-      operationId: getApiKeys
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      responses:
-        '200':
-          description: List of API keys
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ListDataResponse'
-  /api/keys/{id}:
-    delete:
-      summary: Delete API key
-      description: |
-        Deletes any API key by its ID.
-      operationId: deleteApiKeyById
-      tags:
-        - auth
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Unique numeric identifier of the API key to delete.
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: API Key successfully deleted
+          description: User successfully unblocked
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-
-  /api/groups/{groupId}/release-tracks:
-    post:
-      summary: Create a release track
-      operationId: createReleaseTrack
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReleaseTrackPayload'
-      responses:
-        '200':
-          description: Track created
-        '409':
-          description: Track already exists
-
-  /api/groups/{groupId}/release-tracks/list:
-    get:
-      summary: Lightweight list of release tracks for dropdowns
-      operationId: listReleaseTracksLight
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Lightweight list of release tracks
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-
-  /api/groups/{groupId}/release-tracks/{trackId}/milestones:
-    put:
-      summary: Create or replace a milestone
-      operationId: upsertMilestone
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MilestonePayload'
-      responses:
-        '200':
-          description: Milestone created or replaced
-
-  /api/groups/{groupId}/release-tracks/{trackId}/milestones/list:
-    get:
-      summary: Lightweight list of milestones for dropdowns
-      operationId: listMilestonesLight
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Lightweight list of milestones
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-
-  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/overall:
-    get:
-      summary: Get overall quality gate targets for a milestone
-      operationId: getMilestoneOverallTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: milestoneId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: App overall gate targets
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    put:
-      summary: Save overall quality gate targets for a milestone
-      operationId: saveMilestoneOverallTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: milestoneId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OverallQualityGateTargets'
-      responses:
-        '200':
-          description: Overall targets saved
-
-  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/impact:
-    get:
-      summary: Get impact quality gate targets for a milestone
-      operationId: getMilestoneImpactTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: milestoneId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: App impact gate targets
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    put:
-      summary: Save impact quality gate targets for a milestone
-      operationId: saveMilestoneImpactTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: trackId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: milestoneId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImpactQualityGateTargets'
-      responses:
-        '200':
-          description: Impact targets saved
-
-  /api/groups/{groupId}/apps/{appId}/quality-gates/overall:
-    get:
-      summary: Get overall quality gate targets for an app
-      operationId: getAppOverallGateTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: App overall gate targets
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    put:
-      summary: Save overall quality gate targets for an app
-      operationId: putAppOverallGateTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AppOverallGateTargets'
-      responses:
-        '200':
-          description: App overall targets saved
-
-  /api/groups/{groupId}/apps/{appId}/quality-gates/impact:
-    get:
-      summary: Get impact quality gate targets for an app
-      operationId: getAppImpactGateTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: App impact gate targets
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
-    put:
-      summary: Save impact quality gate targets for an app
-      operationId: putAppImpactGateTargets
-      tags:
-        - quality-gates
-      security:
-        - apiKeyAuth: [ ]
-        - bearerAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AppImpactGateTargets'
-      responses:
-        '200':
-          description: App impact targets saved
 
 components:
   securitySchemes:
