@@ -414,7 +414,7 @@ paths:
         Retrieves a paginated list of application builds for a specific application.
       operationId: getBuilds
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -495,7 +495,7 @@ paths:
         method metadata, and instance deployments. Use this endpoint to clean up obsolete builds or free storage.
       operationId: deleteBuild
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -528,7 +528,7 @@ paths:
       summary: Get build details
       operationId: getBuildById
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -567,7 +567,7 @@ paths:
         Default sort is aggregated missed probes descending.
       operationId: getBuildChanges
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -692,7 +692,7 @@ paths:
         between a target build and a baseline build.
       operationId: getChangesCoverageTreemap
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -796,7 +796,7 @@ paths:
       summary: Get build changes summary
       operationId: getBuildChangesSummary
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -834,7 +834,7 @@ paths:
       summary: Get aggregated class coverage for a build
       operationId: getCoverageByClass
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -949,7 +949,7 @@ paths:
       summary: Get build code coverage by methods
       operationId: getBuildCoverageByMethods
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1005,7 +1005,7 @@ paths:
       summary: Get build code coverage by probes
       operationId: getBuildCoverageByProbes
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1064,7 +1064,7 @@ paths:
         organizes methods into a package/class hierarchy, where each node contains aggregated coverage statistics.
       operationId: getCoverageTreemap
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1156,7 +1156,7 @@ paths:
         which changed methods are covered (or uncovered) by existing tests.
       operationId: getImpactedMethods
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1262,7 +1262,7 @@ paths:
         complex values that are impractical to pass as query parameters.
       operationId: postImpactedMethods
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1312,7 +1312,7 @@ paths:
         Accepts filters via JSON request body (including lists such as excludeMethodSignatures) that are impractical as query parameters.
       operationId: postImpactedTests
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1360,7 +1360,7 @@ paths:
         Retrieves a paginated list of methods with their code coverage data for a specific build.
       operationId: getCoverageByMethods
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1453,7 +1453,7 @@ paths:
       summary: Get aggregated package coverage for a build
       operationId: getCoverageByPackage
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1516,7 +1516,7 @@ paths:
       summary: Browse every method in a class
       description: Returns methods whether or not they match saved ignore rules; matching methods are marked with ignored=true.
       operationId: getRawMethods
-      tags: [applications]
+      tags: [builds]
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1542,7 +1542,7 @@ paths:
         Ignore rules only affect ignored / ignoredMethods flags; they never filter nodes.
         Response includes roots plus affectedMethods and totalMethods scalars.
       operationId: getRawMethodTree
-      tags: [applications]
+      tags: [builds]
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1561,7 +1561,7 @@ paths:
       summary: Get similar builds for baseline selection
       operationId: getSimilarBuilds
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1596,7 +1596,7 @@ paths:
         Retrieves a paginated list of test sessions linked to a specific build.
       operationId: getBuildTestSessions
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1684,7 +1684,7 @@ paths:
       summary: Get test session stats for a build
       operationId: getBuildTestSessionStats
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1905,7 +1905,7 @@ paths:
         from coverage analysis and metrics computation.
       operationId: getAllExclusionRules
       tags:
-        - settings
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -1934,7 +1934,7 @@ paths:
         Sending an empty array clears all rules for the given group and application.
       operationId: syncMethodIgnoreRules
       tags:
-        - settings
+        - applications
       security:
         - apiKeyAuth: [ ]
       parameters:
@@ -3178,84 +3178,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-  /api/metrics/build-diff-report:
-    get:
-      summary: Get build diff report
-      description: |
-        Generates a comprehensive diff report comparing a target build against a baseline build. The report includes
-        summary statistics on code changes (new, modified, deleted methods), overall and per-change-type coverage percentages,
-        risk assessment based on uncovered changes. The target build is identified by
-        instanceId, commitSha, or buildVersion; the baseline build is identified by baselineInstanceId, baselineCommitSha,
-        or baselineBuildVersion.
-      operationId: getBuildDiffReport
-      tags:
-        - metrics
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: query
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: appId
-          in: query
-          required: true
-          description: Unique identifier for the application.
-          schema:
-            type: string
-        - name: instanceId
-          in: query
-          description: Instance ID of the target build deployment.
-          schema:
-            type: string
-        - name: commitSha
-          in: query
-          description: Git commit SHA of the target build.
-          schema:
-            type: string
-        - name: buildVersion
-          in: query
-          description: Build version of the target build.
-          schema:
-            type: string
-        - name: baselineInstanceId
-          in: query
-          description: Instance ID of the baseline build deployment.
-          schema:
-            type: string
-        - name: baselineCommitSha
-          in: query
-          description: Git commit SHA of the baseline build.
-          schema:
-            type: string
-        - name: baselineBuildVersion
-          in: query
-          description: Build version of the baseline build.
-          schema:
-            type: string
-        - name: coverageThreshold
-          in: query
-          description: Minimum required coverage percentage (0.0–1.0) for the diff report quality gate.
-          schema:
-            type: number
-            format: float
-            default: 1.0
-        - name: freshAfter
-          in: query
-          required: false
-          description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: Build diff report
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
+
   # Metrics Jobs Endpoints
   /api/metrics/jobs:
     get:
