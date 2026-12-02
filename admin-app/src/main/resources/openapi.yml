@@ -1712,6 +1712,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/overall-chart:
+    get:
+      summary: Get overall test types coverage chart for a build
+      description: |
+        Returns a breakdown of probe coverage by test type for the specified build.
+      operationId: getBuildTestTypesOverallChart
+      tags:
+        - builds
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test types overall coverage chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart:
+    get:
+      summary: Get impact test types coverage chart for a build
+      description: |
+        Returns a breakdown of changed probe coverage by test type between the specified build and a baseline build.
+      operationId: getBuildTestTypesImpactChart
+      tags:
+        - builds
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test types impact coverage chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
   /api/groups/{groupId}/apps/{appId}/changes-trends:
     get:
       summary: Get app changes trends (code probes + methods)
@@ -2076,6 +2147,66 @@ paths:
       responses:
         '200':
           description: App overall targets saved
+  /api/groups/{groupId}/apps/{appId}/overall-report:
+    get:
+      summary: Get app overall quality gate report
+      description: |
+        Returns the quality gate report for the latest build of the application,
+        evaluating overall coverage metrics against configured targets.
+      operationId: getAppOverallReport
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App overall quality gate report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/apps/{appId}/impact-report:
+    get:
+      summary: Get app impact quality gate report
+      description: |
+        Returns the impact quality gate report for the latest build of the application,
+        evaluating change coverage metrics against configured targets.
+      operationId: getAppImpactReport
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: App impact quality gate report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
 
   # Release Track Endpoints
   /api/groups/{groupId}/release-tracks:
@@ -2317,6 +2448,343 @@ paths:
       responses:
         '200':
           description: Overall targets saved
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/overall-report:
+    get:
+      summary: Get milestone overall quality gate report
+      description: |
+        Returns the overall quality gate report for all apps in the milestone,
+        evaluating coverage metrics against configured overall targets.
+      operationId: getMilestoneOverallReport
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Milestone overall quality gate report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/impact-report:
+    get:
+      summary: Get milestone impact quality gate report
+      description: |
+        Returns the impact quality gate report for all apps in the milestone,
+        evaluating change coverage metrics against configured impact targets.
+      operationId: getMilestoneImpactReport
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineMilestoneId
+          in: query
+          required: false
+          description: Baseline milestone to compare change coverage against.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Milestone impact quality gate report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/apps:
+    get:
+      summary: Get apps in a milestone
+      description: |
+        Returns a paginated list of applications in the milestone with coverage and quality gate status.
+      operationId: getMilestoneApps
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineMilestoneId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of apps in the milestone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/apps/overall-chart:
+    get:
+      summary: Get overall coverage size chart for milestone apps
+      description: |
+        Returns the probe coverage summary for each app in the milestone.
+      operationId: getMilestoneAppsOverallChart
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of app coverage sizes for overall chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/apps/impact-chart:
+    get:
+      summary: Get impact coverage size chart for milestone apps
+      description: |
+        Returns the change coverage summary for each app in the milestone.
+      operationId: getMilestoneAppsImpactChart
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of app change coverage sizes for impact chart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/test-types/overall-chart:
+    get:
+      summary: Get overall test types coverage chart for a milestone
+      description: |
+        Returns a breakdown of probe coverage by test type for the milestone.
+      operationId: getMilestoneTestTypesOverallChart
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test types overall coverage chart for the milestone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/test-types/impact-chart:
+    get:
+      summary: Get impact test types coverage chart for a milestone
+      description: |
+        Returns a breakdown of changed probe coverage by test type for the milestone.
+      operationId: getMilestoneTestTypesImpactChart
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineMilestoneId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test types impact coverage chart for the milestone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
+  /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/test-projects:
+    get:
+      summary: Get test projects in a milestone
+      description: |
+        Returns a paginated list of test projects contributing to the milestone with coverage and quality gate status.
+      operationId: getMilestoneTestProjects
+      tags:
+        - release-tracks
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: milestoneId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineMilestoneId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ASC, DESC]
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of test projects in the milestone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
   # Settings Endpoints
   /api/groups/{groupId}/settings:
     get:
@@ -3134,6 +3602,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+  /api/groups/{groupId}/test-sessions/{testSessionId}/summary:
+    get:
+      summary: Get test session summary
+      description: |
+        Returns a comprehensive summary of a test session including test counts by result,
+        time saved by smart skip, and coverage metrics.
+      operationId: getTestSessionSummary
+      tags:
+        - tests
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: testSessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test session summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataResponse'
   # API Key Management Routes (admin — matches ApiKeyManagementRoutes @Resource("/keys"))
   /api/keys:
     get:
@@ -4988,4 +5486,263 @@ components:
         impactedTestsPassedPercentage:
           type: number
           format: double
+
+    # Metrics View Schemas
+    QualityGateMetricResult:
+      type: object
+      properties:
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
+        targetPercentage:
+          type: number
+          format: double
+          nullable: true
+        isPassed:
+          type: boolean
+          nullable: true
+    GateMetrics:
+      type: object
+      properties:
+        codeCoveragePercentage:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+        methodsCoverage:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+        passedTests:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+    AppReportView:
+      type: object
+      properties:
+        appId:
+          type: string
+        buildId:
+          type: string
+          nullable: true
+        metrics:
+          $ref: '#/components/schemas/GateMetrics'
+        passed:
+          type: boolean
+          nullable: true
+    MilestoneReportView:
+      type: object
+      properties:
+        apps:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppReportView'
+        passed:
+          type: boolean
+          nullable: true
+    TestTypeEntry:
+      type: object
+      properties:
+        testTypeId:
+          type: string
+        testTypeName:
+          type: string
+        probesCovered:
+          type: integer
+        probesTotal:
+          type: integer
+    TestTypesChartView:
+      type: object
+      properties:
+        probesCovered:
+          type: integer
+        probesTotal:
+          type: integer
+        byTestType:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestTypeEntry'
+    CoverageProbesView:
+      type: object
+      properties:
+        probesCovered:
+          type: integer
+        probesTotal:
+          type: integer
+    ChangeCoverageProbesView:
+      type: object
+      properties:
+        probesCovered:
+          type: integer
+        probesOther:
+          type: integer
+        probesGaps:
+          type: integer
+    CoveragePercentageView:
+      type: object
+      properties:
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
+        isPassed:
+          type: boolean
+          nullable: true
+    MethodsCoverageView:
+      type: object
+      properties:
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
+        isPassed:
+          type: boolean
+          nullable: true
+        coveredCount:
+          type: integer
+          nullable: true
+        totalCount:
+          type: integer
+          nullable: true
+        missedCount:
+          type: integer
+          nullable: true
+    TestsResultView:
+      type: object
+      properties:
+        passedCount:
+          type: integer
+        failedCount:
+          type: integer
+        missedCount:
+          type: integer
+          nullable: true
+        totalCount:
+          type: integer
+    AppOverallGateStatusView:
+      type: object
+      properties:
+        isPassed:
+          type: boolean
+          nullable: true
+        codeCoveragePercentage:
+          $ref: '#/components/schemas/CoveragePercentageView'
+        methodsCoverage:
+          $ref: '#/components/schemas/MethodsCoverageView'
+        tests:
+          $ref: '#/components/schemas/TestsResultView'
+    MilestoneAppView:
+      type: object
+      properties:
+        appId:
+          type: string
+        buildId:
+          type: string
+        baselineBuildId:
+          type: string
+          nullable: true
+        coverage:
+          $ref: '#/components/schemas/CoverageProbesView'
+        changeCoverage:
+          allOf:
+            - $ref: '#/components/schemas/ChangeCoverageProbesView'
+          nullable: true
+        overall:
+          $ref: '#/components/schemas/AppOverallGateStatusView'
+        impact:
+          allOf:
+            - $ref: '#/components/schemas/AppOverallGateStatusView'
+          nullable: true
+    AppSizeOverallChartView:
+      type: object
+      properties:
+        appId:
+          type: string
+        coverage:
+          $ref: '#/components/schemas/CoverageProbesView'
+    AppSizeImpactChartView:
+      type: object
+      properties:
+        appId:
+          type: string
+        changeCoverage:
+          $ref: '#/components/schemas/ChangeCoverageProbesView'
+    TestTypeInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    TestProjectOverallView:
+      type: object
+      properties:
+        totalTests:
+          type: integer
+        passedTests:
+          type: integer
+        failedTests:
+          type: integer
+        missedTests:
+          type: integer
+          nullable: true
+    MilestoneTestProjectView:
+      type: object
+      properties:
+        testProjectId:
+          type: string
+        testType:
+          $ref: '#/components/schemas/TestTypeInfo'
+        affectedAppCount:
+          type: integer
+        overall:
+          $ref: '#/components/schemas/TestProjectOverallView'
+        impact:
+          allOf:
+            - $ref: '#/components/schemas/TestProjectOverallView'
+          nullable: true
+    TestSessionSummaryView:
+      type: object
+      properties:
+        testSessionId:
+          type: string
+        groupId:
+          type: string
+        testTaskId:
+          type: string
+          nullable: true
+        testProjectId:
+          type: string
+          nullable: true
+        sessionStartedAt:
+          type: string
+          nullable: true
+        createdBy:
+          type: string
+          nullable: true
+        builds:
+          type: integer
+        testDefinitions:
+          type: integer
+        testLaunches:
+          type: integer
+        result:
+          type: string
+        testDuration:
+          type: integer
+          format: int64
+        testDurationFormatted:
+          type: string
+        failed:
+          type: integer
+        passed:
+          type: integer
+        skipped:
+          type: integer
+        smartSkipped:
+          type: integer
+        success:
+          type: integer
+        successRate:
+          type: number
+          format: double
+        timeSaved:
+          type: integer
+          format: int64
+        timeSavedFormatted:
+          type: string
           nullable: true
