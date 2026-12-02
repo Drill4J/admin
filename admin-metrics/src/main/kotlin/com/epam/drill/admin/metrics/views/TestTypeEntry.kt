@@ -19,8 +19,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TestTypeEntry(
-    val testTypeId: String,
-    val testTypeName: String,
+    val testType: String,
     val probesCovered: Int,
     val probesTotal: Int,
 )

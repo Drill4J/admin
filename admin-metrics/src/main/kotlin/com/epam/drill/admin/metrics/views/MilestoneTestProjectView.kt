@@ -20,9 +20,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MilestoneTestProjectView(
     val testProjectId: String,
-    val testType: TestTypeInfo,
+    val testType: String,
     val affectedAppCount: Int,
     val overall: TestProjectOverallView,
-    /** null when no baseline milestone is selected */
     val impact: TestProjectOverallView?,
 )

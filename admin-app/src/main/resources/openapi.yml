@@ -5507,9 +5507,7 @@ components:
     TestTypeEntry:
       type: object
       properties:
-        testTypeId:
-          type: string
-        testTypeName:
+        testType:
           type: string
         probesCovered:
           type: integer
@@ -5631,13 +5629,6 @@ components:
           type: string
         changeCoverage:
           $ref: '#/components/schemas/ChangeCoverageProbesView'
-    TestTypeInfo:
-      type: object
-      properties:
-        id:
-          type: string
-        name:
-          type: string
     TestProjectOverallView:
       type: object
       properties:
@@ -5656,7 +5647,7 @@ components:
         testProjectId:
           type: string
         testType:
-          $ref: '#/components/schemas/TestTypeInfo'
+          type: string
         affectedAppCount:
           type: integer
         overall:

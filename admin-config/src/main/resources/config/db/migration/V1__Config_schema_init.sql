@@ -69,6 +69,6 @@ CREATE TABLE config.test_projects
 (
     group_id        VARCHAR(255)                NOT NULL,
     test_project_id VARCHAR(255)                NOT NULL,
-    test_type       VARCHAR(50) NOT NULL DEFAULT '_Other_',
+    test_type       VARCHAR(50) NOT NULL DEFAULT 'other',
     PRIMARY KEY (group_id, test_project_id)
 );

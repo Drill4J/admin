@@ -20,6 +20,6 @@ import org.jetbrains.exposed.sql.Table
 object TestProjectTable : Table("config.test_projects") {
     val groupId = varchar("group_id", 255)
     val testProjectId = varchar("test_project_id", 255)
-    val testType = varchar("test_type", 50).default("_Other_")
+    val testType = varchar("test_type", 50).default("other")
     override val primaryKey = PrimaryKey(groupId, testProjectId)
 }

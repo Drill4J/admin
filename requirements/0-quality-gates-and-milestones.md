@@ -516,7 +516,7 @@ GET .../milestones/{milestoneId}/test-projects
 }
 ```
 
-`testType.id` is `_Other_` when the project has no other type. The name is `Other`. Null is not a value. `impact` is null when no baseline is selected. `affectedAppCount` is the number of milestone apps the project touched.
+`testType` is `other` when the project has no other type. Null is not a value. `impact` is null when no baseline is selected. `affectedAppCount` is the number of milestone apps the project touched.
 
 There is no `test_type` column today. `test_project_id` is already on `metrics.test_sessions`, `test_definitions`, `test_launches`, and the coverage tables. Adding a type means a new attribute, not a new fact table:
 
@@ -525,9 +525,9 @@ There is no `test_type` column today. `test_project_id` is already on `metrics.t
 | Column | |
 |---|---|
 | `group_id`, `test_project_id` | PK |
-| `test_type` | Required. Known values: `auto`, `manual`, `unit`, `integration`, `e2e`, `_Other_`. `_Other_` is the unmarked type |
+| `test_type` | Required. Known values: `auto`, `manual`, `unit`, `integration`, `e2e`, `other`.  |
 
-No write API for this yet. Until something sets `test_type`, every project is `_Other_` and the coverage-by-test-type charts have a single bucket.
+No write API for this yet. Until something sets `test_type`, every project is `other` and the coverage-by-test-type charts have a single bucket.
 
 ### Charts
 
@@ -543,8 +543,8 @@ GET .../milestones/{milestoneId}/test-types/impact-chart
   "probesCovered": 21540,
   "probesTotal": 25790,
   "byTestType": [
-    { "testTypeId": "e2e", "testTypeName": "E2E", "probesCovered": 9000, "probesTotal": 11000 },
-    { "testTypeId": "_Other_", "testTypeName": "Other", "probesCovered": 800, "probesTotal": 1400 }
+    { "testType": "e2e", "probesCovered": 9000, "probesTotal": 11000 },
+    { "testType": "other", "probesCovered": 800, "probesTotal": 1400 }
   ]
 }
 ```
@@ -575,7 +575,7 @@ GET /api/metrics/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impac
     ?baselineBuildId=
 ```
 
-Response shape matches `byTestType` above, plus `probesCovered` and `probesTotal`. `testTypeId` uses `_Other_` for the unmarked type.
+Response shape matches `byTestType` above, plus `probesCovered` and `probesTotal`. `testType` uses `other` for the unmarked type.
 
 The build page's own quality gate targets are `app_quality_gates`. The coverage and test figures on that page stay on the existing build metrics routes.
 
