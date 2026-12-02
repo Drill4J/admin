@@ -28,7 +28,7 @@ import com.epam.drill.admin.metrics.service.MetricsService
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
-import com.epam.drill.admin.metrics.views.TestTypeCoverageView
+import com.epam.drill.admin.metrics.views.TestTypesChartView
 import com.epam.drill.admin.metrics.views.TestView
 import io.ktor.http.*
 import io.ktor.resources.*
@@ -214,7 +214,10 @@ class Builds(val parent: AppId) {
             class OverallChart(val parent: TestTypes)
 
             @Resource("/impact-chart")
-            class ImpactChart(val parent: TestTypes)
+            class ImpactChart(
+                val parent: TestTypes,
+                val baselineBuildId: String? = null,
+            )
         }
     }
 }
@@ -563,14 +566,14 @@ fun Route.getCoverageByClass() {
 
 fun Route.getBuildTestTypesOverallChart() {
     get<Builds.BuildId.TestTypes.OverallChart> { _ ->
-        val data: List<TestTypeCoverageView> = TODO("Not yet implemented")
+        val data: TestTypesChartView = TODO("Not yet implemented")
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getBuildTestTypesImpactChart() {
     get<Builds.BuildId.TestTypes.ImpactChart> { _ ->
-        val data: List<TestTypeCoverageView> = TODO("Not yet implemented")
+        val data: TestTypesChartView = TODO("Not yet implemented")
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }

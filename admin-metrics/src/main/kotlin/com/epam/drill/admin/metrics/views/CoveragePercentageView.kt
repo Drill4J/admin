@@ -18,12 +18,7 @@ package com.epam.drill.admin.metrics.views
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TestTypeCoverageView(
-    val testType: String,
-    val coveredProbes: Int,
-    val totalProbes: Int,
-    val coveragePercent: Double,
-    val coveredMethods: Int,
-    val totalMethods: Int,
-    val methodsCoveragePercent: Double,
+data class CoveragePercentageView(
+    val valuePercentage: Double?,
+    val isPassed: Boolean?,
 )

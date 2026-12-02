@@ -18,8 +18,7 @@ package com.epam.drill.admin.metrics.views
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ImpactGateMetrics(
-    val changeCoverage: QualityGateMetricResult,
-    val changeMethodsCoverage: QualityGateMetricResult,
-    val impactedTestsPassed: QualityGateMetricResult,
+data class TestTypeInfo(
+    val id: String,
+    val name: String,
 )

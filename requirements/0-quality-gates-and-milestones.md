@@ -351,7 +351,7 @@ Both report routes share one metric object:
 `valuePercentage` and `targetPercentage` are percentages `0..100`. `targetPercentage` and `isPassed` are `null` when the gate is `not_set` or `calculating`. `valuePercentage` is still returned when it can be computed.
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/overall
+GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/overall-report
 ```
 
 ```json
@@ -378,7 +378,7 @@ GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestone
 ```
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/impact
+GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/impact-report
     ?baselineMilestoneId=
 ```
 
@@ -416,19 +416,6 @@ When the effective baseline is null, `status` is `select_baseline` and the three
 
 ### App quality gates
 
-App gates are per app. They are not part of a milestone, so these routes are not under `release-tracks`.
-
-```http
-GET /api/metrics/groups/{groupId}/apps/quality-gates/overall-count
-GET /api/metrics/groups/{groupId}/apps/quality-gates/impact-count
-```
-
-```json
-{ "passing": 40, "unset": 3, "total": 48 }
-```
-
-`total` is the number of apps in the group. `unset` is how many have null targets for that side. `passing` counts apps whose targets for that side are saved and whose checks all pass.
-
 ```http
 GET /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/overall
 PUT /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/overall
@@ -460,7 +447,7 @@ The build report reads and saves the side it is showing. `PUT` writes that side'
 ### Apps table
 
 ```http
-GET .../milestones/{milestoneId}/apps-quality-gates
+GET .../milestones/{milestoneId}/apps
     ?baselineMilestoneId=
     &page=
     &pageSize=
@@ -545,9 +532,9 @@ No write API for this yet. Until something sets `test_type`, every project is `_
 ### Charts
 
 ```http
-GET .../milestones/{milestoneId}/charts/coverage-by-test-type-overall
+GET .../milestones/{milestoneId}/test-types/overall-chart
 
-GET .../milestones/{milestoneId}/charts/coverage-by-test-type-impact
+GET .../milestones/{milestoneId}/test-types/impact-chart
     ?baselineMilestoneId=
 ```
 
@@ -567,9 +554,9 @@ Impact uses change-probe totals (`probesCovered + probesOther` over `probesCover
 The UI overlap chart also draws exclusive vs shared slices. The mock fills those with fixed weights, not from probe sets. The API returns per-type totals only. A real exclusive/shared split needs probe-set intersection and is out of this contract.
 
 ```http
-GET .../milestones/{milestoneId}/charts/coverage-by-app-size-overall
+GET .../milestones/{milestoneId}/apps/overall-chart
 
-GET .../milestones/{milestoneId}/charts/coverage-by-app-size-impact
+GET .../milestones/{milestoneId}/apps/impact-chart
     ?baselineMilestoneId=
 ```
 
@@ -580,16 +567,12 @@ Same rows as the apps table's `appId` + `coverage` (overall) or `changeCoverage`
 The build page header says there is no test-type coverage API yet and renders a placeholder. Same series as the milestone chart, for one build. Overall and impact are separate routes.
 
 ```http
-GET /api/metrics/builds/{buildId}/coverage-by-test-type/overall
-    ?groupId=
-    &appId=
+GET /api/metrics/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/overall-chart
 ```
 
 ```http
-GET /api/metrics/builds/{buildId}/coverage-by-test-type/impact
-    ?groupId=
-    &appId=
-    &baselineBuildId=
+GET /api/metrics/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart
+    ?baselineBuildId=
 ```
 
 Response shape matches `byTestType` above, plus `probesCovered` and `probesTotal`. `testTypeId` uses `_Other_` for the unmarked type.

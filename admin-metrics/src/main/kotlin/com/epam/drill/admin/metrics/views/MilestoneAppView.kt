@@ -20,8 +20,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MilestoneAppView(
     val appId: String,
-    val buildId: String?,
-    val buildVersion: String?,
-    val overallGatePassed: Boolean?,
-    val impactGatePassed: Boolean?,
+    val buildId: String,
+    val baselineBuildId: String?,
+    val coverage: CoverageProbesView,
+    val changeCoverage: ChangeCoverageProbesView?,
+    val overall: AppOverallGateStatusView,
+    val impact: AppOverallGateStatusView?,
 )

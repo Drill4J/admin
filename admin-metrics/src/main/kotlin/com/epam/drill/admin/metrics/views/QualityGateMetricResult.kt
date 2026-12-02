@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class QualityGateMetricResult(
-    val actual: Double?,
-    val target: Double?,
-    val passed: Boolean?,
+    val valuePercentage: Double?,
+    val targetPercentage: Double?,
+    val isPassed: Boolean?,
 )

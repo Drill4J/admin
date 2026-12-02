@@ -18,12 +18,7 @@ package com.epam.drill.admin.metrics.views
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class AppSizeCoverageView(
-    val appId: String,
-    val coveredProbes: Int,
-    val totalProbes: Int,
-    val coveragePercent: Double,
-    val coveredMethods: Int,
-    val totalMethods: Int,
-    val methodsCoveragePercent: Double,
+data class CoverageProbesView(
+    val probesCovered: Int,
+    val probesTotal: Int,
 )
