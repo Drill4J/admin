@@ -3602,36 +3602,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
-  /api/groups/{groupId}/test-sessions/{testSessionId}/summary:
-    get:
-      summary: Get test session summary
-      description: |
-        Returns a comprehensive summary of a test session including test counts by result,
-        time saved by smart skip, and coverage metrics.
-      operationId: getTestSessionSummary
-      tags:
-        - tests
-      security:
-        - apiKeyAuth: [ ]
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          description: Unique identifier for the application group.
-          schema:
-            type: string
-        - name: testSessionId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Test session summary
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataResponse'
   # API Key Management Routes (admin — matches ApiKeyManagementRoutes @Resource("/keys"))
   /api/keys:
     get:
@@ -5694,55 +5664,4 @@ components:
         impact:
           allOf:
             - $ref: '#/components/schemas/TestProjectOverallView'
-          nullable: true
-    TestSessionSummaryView:
-      type: object
-      properties:
-        testSessionId:
-          type: string
-        groupId:
-          type: string
-        testTaskId:
-          type: string
-          nullable: true
-        testProjectId:
-          type: string
-          nullable: true
-        sessionStartedAt:
-          type: string
-          nullable: true
-        createdBy:
-          type: string
-          nullable: true
-        builds:
-          type: integer
-        testDefinitions:
-          type: integer
-        testLaunches:
-          type: integer
-        result:
-          type: string
-        testDuration:
-          type: integer
-          format: int64
-        testDurationFormatted:
-          type: string
-        failed:
-          type: integer
-        passed:
-          type: integer
-        skipped:
-          type: integer
-        smartSkipped:
-          type: integer
-        success:
-          type: integer
-        successRate:
-          type: number
-          format: double
-        timeSaved:
-          type: integer
-          format: int64
-        timeSavedFormatted:
-          type: string
           nullable: true
