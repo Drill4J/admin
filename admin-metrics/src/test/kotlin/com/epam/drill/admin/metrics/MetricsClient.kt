@@ -15,7 +15,6 @@
  */
 package com.epam.drill.admin.metrics
 
-import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.AppImpactGateTargets
 import com.epam.drill.admin.config.model.AppOverallGateTargets
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
@@ -23,9 +22,7 @@ import com.epam.drill.admin.config.model.MilestoneAppInput
 import com.epam.drill.admin.config.model.MilestonePayload
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackPayload
-import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.metrics.views.TestImpactStatus
-import com.epam.drill.admin.test.withTransaction
 import com.epam.drill.admin.writer.rawdata.route.payload.InstancePayload
 import com.epam.drill.admin.writer.rawdata.route.payload.SingleMethodPayload
 import com.epam.drill.admin.writer.rawdata.route.payload.TestDetails
@@ -44,7 +41,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jetbrains.exposed.sql.insert
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -198,21 +194,10 @@ suspend fun HttpClient.postReleaseTrack(
     trackId: String,
     apps: List<String>,
 ): HttpResponse {
-    val response = post("/groups/$groupId/release-tracks") {
+    return post("/groups/$groupId/release-tracks") {
         contentType(ContentType.Application.Json)
-        setBody(ReleaseTrackPayload(trackId))
+        setBody(ReleaseTrackPayload(trackId, apps))
     }.assertSuccessStatus()
-    // TODO No API exists for registering apps on a release track
-    withTransaction(ConfigDatabaseConfig.database) {
-        apps.forEach { appId ->
-            ReleaseTrackAppTable.insert {
-                it[ReleaseTrackAppTable.groupId] = groupId
-                it[ReleaseTrackAppTable.trackId] = trackId
-                it[ReleaseTrackAppTable.appId] = appId
-            }
-        }
-    }
-    return response
 }
 
 suspend fun HttpClient.getReleaseTracks(

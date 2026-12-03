@@ -18,4 +18,4 @@ package com.epam.drill.admin.config.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ReleaseTrackPayload(val trackId: String)
+data class ReleaseTrackPayload(val trackId: String, val apps: List<String> = emptyList())

@@ -213,10 +213,13 @@ POST /api/groups/{groupId}/release-tracks
 ```
 
 ```json
-{ "trackId": "main" }
+{ "trackId": "main", "apps": ["app-1", "app-2"] }
 ```
 
-`409` when `trackId` already exists in the group, case-insensitive.
+`apps` is optional (default empty). It lists the `appId`s that can be included in milestones on this track. The track and its `release_track_apps` rows are written in one transaction. Duplicates in `apps` are ignored.
+
+- `409` when `trackId` already exists in the group, case-insensitive.
+- `422` when any `appId` in `apps` does not exist in the group. Nothing is created.
 
 ```http
 GET /api/groups/{groupId}/release-tracks

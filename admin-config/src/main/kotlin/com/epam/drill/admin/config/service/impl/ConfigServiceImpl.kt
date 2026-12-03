@@ -19,13 +19,11 @@ import com.epam.drill.admin.common.exception.ConflictException
 import com.epam.drill.admin.config.ConfigDatabaseConfig.transaction
 import com.epam.drill.admin.config.model.AppImpactGateTargets
 import com.epam.drill.admin.config.model.AppOverallGateTargets
-import com.epam.drill.admin.config.model.AppQualityGateCount
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.MilestoneLatestView
 import com.epam.drill.admin.config.model.MilestoneListItem
 import com.epam.drill.admin.config.model.MilestonePayload
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
-import com.epam.drill.admin.config.model.ReleaseTrackLight
 import com.epam.drill.admin.config.model.ReleaseTrackView
 import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
@@ -41,11 +39,14 @@ class ConfigServiceImpl(
     private val appQualityGateRepository: AppQualityGateRepository
 ) : ConfigService {
 
-    override suspend fun createTrack(groupId: String, trackId: String) = transaction {
+    override suspend fun createTrack(groupId: String, trackId: String, apps: List<String>) = transaction {
         if (releaseTrackRepository.existsByTrackId(groupId, trackId)) {
             throw ConflictException("Release track '$trackId' already exists in group '$groupId'")
         }
         releaseTrackRepository.insert(groupId, trackId)
+        if (apps.isNotEmpty()) {
+            releaseTrackRepository.insertApps(groupId, trackId, apps.toSet())
+        }
     }
 
     override suspend fun getTracks(groupId: String): List<ReleaseTrackView> = transaction {

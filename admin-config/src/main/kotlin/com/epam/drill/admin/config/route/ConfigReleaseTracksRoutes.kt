@@ -54,7 +54,7 @@ fun Route.configReleaseTracksRoutes() {
 
     post<ReleaseTracks> { params ->
         val payload = call.receive<ReleaseTrackPayload>()
-        configService.createTrack(params.parent.groupId, payload.trackId)
+        configService.createTrack(params.parent.groupId, payload.trackId, payload.apps)
         call.respond(HttpStatusCode.OK, ApiResponse(null))
     }
 

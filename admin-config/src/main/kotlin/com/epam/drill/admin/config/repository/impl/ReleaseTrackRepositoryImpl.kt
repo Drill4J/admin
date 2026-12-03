@@ -15,15 +15,19 @@
  */
 package com.epam.drill.admin.config.repository.impl
 
+import com.epam.drill.admin.common.config.executeQueryReturnMap
 import com.epam.drill.admin.config.repository.ReleaseTrackRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRow
+import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.lowerCase
 import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.TransactionManager
 
 class ReleaseTrackRepositoryImpl : ReleaseTrackRepository {
 
@@ -40,6 +44,14 @@ class ReleaseTrackRepositoryImpl : ReleaseTrackRepository {
         ReleaseTrackTable.insert {
             it[this.groupId] = groupId
             it[this.trackId] = trackId
+        }
+    }
+
+    override fun insertApps(groupId: String, trackId: String, appIds: Set<String>) {
+        ReleaseTrackAppTable.batchInsert(appIds) { appId ->
+            this[ReleaseTrackAppTable.groupId] = groupId
+            this[ReleaseTrackAppTable.trackId] = trackId
+            this[ReleaseTrackAppTable.appId] = appId
         }
     }
 
