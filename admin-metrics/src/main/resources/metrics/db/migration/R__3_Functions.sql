@@ -1613,3 +1613,63 @@ BEGIN
         ) b;
 END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get completed test counts (passed, failed, total)
+-- @param input_build_ids: Optional array of build IDs to filter test launches
+-- @param input_test_project_ids: Optional array of test project IDs to filter test launches
+-- @param input_group_id: Optional group ID to filter test launches by milestone
+-- @param input_release_track_id: Optional release track ID to filter test launches by milestone
+-- @param input_milestone_id: Optional milestone ID to filter test launches by milestone
+-- @returns TABLE: A table containing counts of passed, failed, and total completed tests
+DROP FUNCTION IF EXISTS metrics.get_completed_tests CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_completed_tests(
+    input_group_id         VARCHAR   DEFAULT NULL,
+    input_build_ids        VARCHAR[] DEFAULT NULL,
+    input_test_project_ids VARCHAR[] DEFAULT NULL,
+    input_release_track_id VARCHAR   DEFAULT NULL,
+    input_milestone_id     VARCHAR   DEFAULT NULL
+)
+RETURNS TABLE (
+    passed_count INT,
+    failed_count INT,
+    total_count  INT
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH filtered_launches AS (
+        SELECT
+            tl.group_id,
+            tl.test_project_id,
+            tl.test_definition_id,
+            tl.passed,
+            tl.failed,
+            tl.created_at
+        FROM metrics.test_launches tl
+        JOIN metrics.test_session_builds tsb ON tsb.group_id = tl.group_id AND tsb.test_session_id = tl.test_session_id
+        WHERE tl.group_id = input_group_id
+            AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
+            AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
+            AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
+                SELECT ma.build_id
+                FROM config.milestone_apps ma
+                WHERE ma.group_id = input_group_id
+                  AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
+                  AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
+            ))
+    ),
+    latest_launches AS (
+        SELECT DISTINCT ON (group_id, test_project_id, test_definition_id)
+            passed,
+            failed
+        FROM filtered_launches
+        ORDER BY group_id, test_project_id, test_definition_id, created_at DESC
+    )
+    SELECT
+        COUNT(*) FILTER (WHERE passed > 0 AND failed = 0)::INT AS passed_count,
+        COUNT(*) FILTER (WHERE failed > 0)::INT                AS failed_count,
+        COUNT(*)::INT                                          AS total_count
+    FROM latest_launches;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;

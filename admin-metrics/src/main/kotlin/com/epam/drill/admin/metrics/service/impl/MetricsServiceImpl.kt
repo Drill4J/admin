@@ -174,7 +174,15 @@ class MetricsServiceImpl(
         testProjectIds: List<String>,
         testResults: List<String>
     ): CoverageUnitSummaryView = transaction {
-        getBuildCoverageUnitSummary(buildId, baselineBuildId, envIds, branches, testResults, testProjectIds, CoverageUnit.PROBES)
+        getBuildCoverageUnitSummary(
+            buildId,
+            baselineBuildId,
+            envIds,
+            branches,
+            testResults,
+            testProjectIds,
+            CoverageUnit.PROBES
+        )
     }
 
     override suspend fun getBuildCoverageByMethods(
@@ -185,7 +193,15 @@ class MetricsServiceImpl(
         testProjectIds: List<String>,
         testResults: List<String>
     ): CoverageUnitSummaryView = transaction {
-        getBuildCoverageUnitSummary(buildId, baselineBuildId, envIds, branches, testResults, testProjectIds, CoverageUnit.METHODS)
+        getBuildCoverageUnitSummary(
+            buildId,
+            baselineBuildId,
+            envIds,
+            branches,
+            testResults,
+            testProjectIds,
+            CoverageUnit.METHODS
+        )
     }
 
     private suspend fun getBuildCoverageUnitSummary(
@@ -906,6 +922,84 @@ class MetricsServiceImpl(
         )
     }
 
+    override suspend fun getMilestoneOverallReport(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): MilestoneReportView {
+        val coverageData = metricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
+        val targets = metricsRepository.getMilestoneQualityGateTargets(groupId, trackId, milestoneId)
+        val testsData = metricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
+
+        if (coverageData == null) {
+            return MilestoneReportView(
+                milestoneId = milestoneId,
+                baselineMilestoneId = null,
+                status = QualityGateStatus.CALCULATING
+            )
+        }
+
+        val probeCovPct = (coverageData["aggregated_probes_coverage_ratio"] as? Double)?.times(100)
+        val methodsCovPct = (coverageData["aggregated_methods_coverage_ratio"] as? Double)?.times(100)
+        val testedMethods = (coverageData["aggregated_tested_methods"] as? Number)?.toInt()
+        val missedMethods = (coverageData["aggregated_missed_methods"] as? Number)?.toInt()
+        val totalMethods = (coverageData["total_methods"] as? Number)?.toInt()
+
+        val coverageTarget = targets?.get("overall_coverage_target_percentage")
+            ?.let { (it as java.math.BigDecimal).toDouble() }
+        val methodsTarget = targets?.get("overall_methods_coverage_target_percentage")
+            ?.let { (it as java.math.BigDecimal).toDouble() }
+        val testsTarget = targets?.get("overall_passed_tests_target_percentage")
+            ?.let { (it as java.math.BigDecimal).toDouble() }
+
+        val hasAnyTarget = coverageTarget != null || methodsTarget != null || testsTarget != null
+
+        val codeCoverageResult = QualityGateCodeCoverageResult(
+            valuePercentage = probeCovPct,
+            targetPercentage = coverageTarget,
+            isPassed = if (probeCovPct != null && coverageTarget != null) probeCovPct >= coverageTarget else null,
+        )
+        val methodCoverageResult = QualityGateMethodCoverageResult(
+            valuePercentage = methodsCovPct,
+            targetPercentage = methodsTarget,
+            isPassed = if (methodsCovPct != null && methodsTarget != null) methodsCovPct >= methodsTarget else null,
+            coveredCount = testedMethods,
+            totalCount = totalMethods,
+            missedCount = missedMethods,
+        )
+        val testsResult = testsData?.let { tc ->
+            val total = (tc["total_count"] as? Number)?.toInt() ?: 0
+            val passed = (tc["passed_count"] as? Number)?.toInt() ?: 0
+            val failed = (tc["failed_count"] as? Number)?.toInt() ?: 0
+            val pct = if (total > 0) passed.toDouble() / total * 100.0 else null
+            QualityGateTestsResult(
+                valuePercentage = pct,
+                targetPercentage = testsTarget,
+                isPassed = if (pct != null && testsTarget != null) pct >= testsTarget else null,
+                passedCount = passed, failedCount = failed, totalCount = total,
+            )
+        }
+
+        val status = when {
+            !hasAnyTarget -> QualityGateStatus.NOT_SET
+            (coverageTarget != null && probeCovPct != null && probeCovPct < coverageTarget) ||
+                    (methodsTarget != null && methodsCovPct != null && methodsCovPct < methodsTarget) ||
+                    (testsTarget != null && testsResult?.valuePercentage != null && testsResult.valuePercentage < testsTarget)
+                -> QualityGateStatus.FAILING
+
+            else -> QualityGateStatus.PASSING
+        }
+
+        return MilestoneReportView(
+            milestoneId = milestoneId,
+            baselineMilestoneId = null,
+            status = status,
+            codeCoveragePercentage = codeCoverageResult,
+            methodsCoverage = methodCoverageResult,
+            passedTests = testsResult,
+        )
+    }
+
     override suspend fun getBuildDiffReport(
         groupId: String,
         appId: String,
@@ -1156,6 +1250,7 @@ class MetricsServiceImpl(
                         )
                     }
                 }
+
                 testSessionId != null -> {
                     validateTestSessionBuildForCoverage(testSessionId, buildId)
 
@@ -1186,6 +1281,7 @@ class MetricsServiceImpl(
                         )
                     }
                 }
+
                 else -> {
                     val sortingFieldMapping = mapOf(
                         "coverageRatio" to "isolated_probes_coverage_ratio",
@@ -1305,6 +1401,7 @@ class MetricsServiceImpl(
                     )
                 }
             }
+
             testSessionId != null -> {
                 validateTestSessionBuildForCoverage(testSessionId, buildId)
 
@@ -1333,6 +1430,7 @@ class MetricsServiceImpl(
                     )
                 }
             }
+
             else -> {
                 return@transaction pagedListOf(
                     page = page ?: 1,
@@ -1560,6 +1658,7 @@ class MetricsServiceImpl(
                 isolatedCovered = (row["isolated_covered_probes"] as? Number)?.toInt() ?: 0,
                 aggregatedCovered = (row["aggregated_covered_probes"] as? Number)?.toInt() ?: 0,
             )
+
             CoverageUnit.METHODS -> coverageUnitSlices(
                 total = (row["total_methods"] as? Number)?.toInt() ?: 0,
                 isolatedCovered = (row["isolated_tested_methods"] as? Number)?.toInt() ?: 0,

@@ -283,6 +283,12 @@ interface MetricsService {
         includeOtherBuilds: Boolean = true,
     ): List<Any>
 
+    suspend fun getMilestoneOverallReport(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): MilestoneReportView
+
     suspend fun getBuildDiffReport(
         groupId: String,
         appId: String,

@@ -31,7 +31,7 @@ data class MilestoneAppView(
 @Serializable
 data class AppOverallGateStatusView(
     val isPassed: Boolean?,
-    val codeCoveragePercentage: QualityGatePercentageResult,
+    val codeCoveragePercentage: QualityGateCodeCoverageResult,
     val methodsCoverage: MethodsCoverageView,
     val tests: TestsResultView,
 )

@@ -28,7 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class BuildsInfoApiTest : LegacyMetricsApiTests() {
+class BuildsInfoApiTest : MetricsApiTests() {
     private suspend fun TestDataDsl.initTestData() {
         client.putBuildInfo(
             BuildInfoPayload(

@@ -21,7 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class CoverageApiTest : LegacyMetricsApiTests() {
+class CoverageApiTest : MetricsApiTests() {
     @Test
     fun `given build with no coverage, coverage service should return methods list with zero coverage`() {
         havingData {

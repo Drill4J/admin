@@ -22,7 +22,7 @@ data class MilestoneReportView(
     val milestoneId: String,
     val baselineMilestoneId: String?,
     val status: QualityGateStatus,
-    val codeCoveragePercentage: QualityGatePercentageResult? = null,
-    val methodsCoverage: QualityGateMethodsResult? = null,
+    val codeCoveragePercentage: QualityGateCodeCoverageResult? = null,
+    val methodsCoverage: QualityGateMethodCoverageResult? = null,
     val passedTests: QualityGateTestsResult? = null,
 )

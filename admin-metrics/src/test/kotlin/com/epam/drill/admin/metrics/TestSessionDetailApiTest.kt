@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class TestSessionDetailApiTest : LegacyMetricsApiTests() {
+class TestSessionDetailApiTest : MetricsApiTests() {
     private val build1Id = "${build1.groupId}:${build1.appId}:${build1.buildVersion}"
 
     @Test

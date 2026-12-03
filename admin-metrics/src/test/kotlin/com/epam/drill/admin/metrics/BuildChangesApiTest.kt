@@ -22,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class BuildChangesApiTest : LegacyMetricsApiTests() {
+class BuildChangesApiTest : MetricsApiTests() {
     private suspend fun TestDataDsl.initBuildsAndMethodsData() {
         build1 has listOf(method1, method2, method4)
         build2 hasModified method2 comparedTo build1

@@ -26,7 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 
-class DataDeletionApiTest : LegacyMetricsApiTests() {
+class DataDeletionApiTest : MetricsApiTests() {
 
     @Test
     fun `delete group should remove all metrics for the group`() {

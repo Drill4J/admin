@@ -20,6 +20,7 @@ import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Milestones
 import com.epam.drill.admin.metrics.models.SortOrder
+import com.epam.drill.admin.metrics.service.MetricsService
 import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
 import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
 import com.epam.drill.admin.metrics.views.MilestoneAppView
@@ -32,6 +33,8 @@ import io.ktor.resources.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import org.kodein.di.instance
+import org.kodein.di.ktor.closestDI
 
 @Resource("/overall-report")
 class MilestoneOverallReport(val parent: Milestones.MilestoneId)
@@ -92,8 +95,14 @@ fun Route.releaseTracksRoutes() {
 }
 
 fun Route.getMilestoneOverallReport() {
-    get<MilestoneOverallReport> { _ ->
-        val data: MilestoneReportView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<MetricsService>()
+
+    get<MilestoneOverallReport> { params ->
+        val data = metricsService.getMilestoneOverallReport(
+            groupId     = params.parent.groupId,
+            trackId     = params.parent.trackId,
+            milestoneId = params.parent.milestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }

@@ -28,7 +28,7 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class ImpactedMethodsApiTest : LegacyMetricsApiTests() {
+class ImpactedMethodsApiTest : MetricsApiTests() {
     @Test
     fun `given a build with changes, build-changes with hasImpactedTests should return impacted methods`() {
         havingData {

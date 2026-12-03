@@ -15,11 +15,10 @@
  */
 package com.epam.drill.admin.metrics.views
 
-import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class QualityGateMethodsResult(
+data class QualityGateMethodCoverageResult(
     val valuePercentage: Double?,
     val targetPercentage: Double?,
     val isPassed: Boolean?,

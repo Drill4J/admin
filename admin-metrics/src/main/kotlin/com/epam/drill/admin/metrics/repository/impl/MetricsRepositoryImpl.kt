@@ -700,7 +700,7 @@ class MetricsRepositoryImpl : MetricsRepository {
     override suspend fun getAllTestSessionBuilds(
         groupId: String,
         testSessionId: String
-    ): List<Map<String, Any?>>  = transaction {
+    ): List<Map<String, Any?>> = transaction {
         executeQueryReturnMap {
             append(
                 """
@@ -3107,12 +3107,82 @@ class MetricsRepositoryImpl : MetricsRepository {
         executeUpdate("DELETE FROM metrics.method_daily_coverage WHERE created_at_day < ?", timestamp)
     }
 
+    override suspend fun getMilestoneCoverageData(
+        groupId: String, trackId: String, milestoneId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT
+                    aggregated_probes_coverage_ratio,
+                    aggregated_methods_coverage_ratio,
+                    aggregated_tested_methods,
+                    aggregated_missed_methods,
+                    total_methods
+                FROM metrics.get_milestones_with_coverage(
+                    input_group_id => ?,
+                    input_release_track_id => ?,
+                    input_milestone_id => ?
+                )
+                """.trimIndent(),
+                groupId, trackId, milestoneId
+            )
+        }.firstOrNull()
+    }
+
+    override suspend fun getMilestoneQualityGateTargets(
+        groupId: String, trackId: String, milestoneId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap(
+            """
+            SELECT
+                overall_coverage_target_percentage,
+                overall_methods_coverage_target_percentage,
+                overall_passed_tests_target_percentage
+            FROM config.milestone_quality_gates
+            WHERE group_id = ? AND track_id = ? AND milestone_id = ?
+            """.trimIndent(),
+            groupId, trackId, milestoneId
+        ).firstOrNull()
+    }
+
+    override suspend fun getMilestoneTestCounts(
+        groupId: String, trackId: String, milestoneId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT passed_count, failed_count, total_count
+                FROM metrics.get_completed_tests(
+                    input_group_id => ?,
+                    input_release_track_id => ?,
+                    input_milestone_id => ?
+                )
+                """.trimIndent(),
+                groupId, trackId, milestoneId
+            )
+        }.firstOrNull()
+            ?.takeIf { row -> (row["total_count"] as? Number)?.toInt()?.let { n -> n > 0 } == true }
+    }
+
     override suspend fun deleteAllAppDataByAppId(
         groupId: String,
         appId: String,
     ) = transaction {
-        deleteBuildMethodTestDefinitionCoverage(groupId, appId = appId, buildId = null, testProjectId = null, testSessionId = null)
-        deleteBuildMethodTestSessionCoverage(groupId, appId = appId, buildId = null, testProjectId = null, testSessionId = null)
+        deleteBuildMethodTestDefinitionCoverage(
+            groupId,
+            appId = appId,
+            buildId = null,
+            testProjectId = null,
+            testSessionId = null
+        )
+        deleteBuildMethodTestSessionCoverage(
+            groupId,
+            appId = appId,
+            buildId = null,
+            testProjectId = null,
+            testSessionId = null
+        )
         deleteBuildMethodCoverage(groupId, appId = appId, buildId = null, testProjectId = null)
         deleteBuildCoverage(groupId, appId = appId, buildId = null, testProjectId = null, testSessionId = null)
         deleteMethodCoverage(groupId, appId = appId, testProjectId = null)
@@ -3128,8 +3198,20 @@ class MetricsRepositoryImpl : MetricsRepository {
         appId: String,
         buildId: String
     ) = transaction {
-        deleteBuildMethodTestDefinitionCoverage(groupId, appId = appId, buildId = buildId, testProjectId = null, testSessionId = null)
-        deleteBuildMethodTestSessionCoverage(groupId, appId = appId, buildId = buildId, testProjectId = null, testSessionId = null)
+        deleteBuildMethodTestDefinitionCoverage(
+            groupId,
+            appId = appId,
+            buildId = buildId,
+            testProjectId = null,
+            testSessionId = null
+        )
+        deleteBuildMethodTestSessionCoverage(
+            groupId,
+            appId = appId,
+            buildId = buildId,
+            testProjectId = null,
+            testSessionId = null
+        )
         deleteBuildMethodCoverage(groupId, appId = appId, buildId = buildId, testProjectId = null)
         deleteBuildCoverage(groupId, appId = appId, buildId = buildId, testProjectId = null, testSessionId = null)
         deleteTestSessionBuilds(groupId, appId = appId, buildId = buildId, testProjectId = null, testSessionId = null)
@@ -3142,11 +3224,35 @@ class MetricsRepositoryImpl : MetricsRepository {
         testProjectId: String?,
         testSessionId: String
     ) = transaction {
-        deleteBuildMethodTestDefinitionCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = testSessionId)
-        deleteBuildMethodTestSessionCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = testSessionId)
-        deleteBuildCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = testSessionId)
+        deleteBuildMethodTestDefinitionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = testSessionId
+        )
+        deleteBuildMethodTestSessionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = testSessionId
+        )
+        deleteBuildCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = testSessionId
+        )
         deleteTestLaunches(groupId, testProjectId = testProjectId, testSessionId = testSessionId)
-        deleteTestSessionBuilds(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = testSessionId)
+        deleteTestSessionBuilds(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = testSessionId
+        )
         deleteTestSessions(groupId, testProjectId = testProjectId, testSessionId = testSessionId)
     }
 
@@ -3154,21 +3260,51 @@ class MetricsRepositoryImpl : MetricsRepository {
         groupId: String,
         testProjectId: String,
     ) = transaction {
-        deleteBuildMethodTestDefinitionCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = null)
-        deleteBuildMethodTestSessionCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = null)
+        deleteBuildMethodTestDefinitionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = null
+        )
+        deleteBuildMethodTestSessionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = null
+        )
         deleteBuildMethodCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId)
         deleteBuildCoverage(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = null)
         deleteMethodCoverage(groupId, appId = null, testProjectId = testProjectId)
         deleteTestToCodeMapping(groupId, appId = null, testProjectId = testProjectId)
         deleteTestLaunches(groupId, testProjectId = testProjectId, testSessionId = null)
-        deleteTestSessionBuilds(groupId, appId = null, buildId = null, testProjectId = testProjectId, testSessionId = null)
+        deleteTestSessionBuilds(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = testProjectId,
+            testSessionId = null
+        )
         deleteTestSessions(groupId, testProjectId = testProjectId, testSessionId = null)
         deleteTestDefinitions(groupId, testProjectId = testProjectId)
     }
 
     override suspend fun deleteAllGroupDataByGroupId(groupId: String) = transaction {
-        deleteBuildMethodTestDefinitionCoverage(groupId, appId = null, buildId = null, testProjectId = null, testSessionId = null)
-        deleteBuildMethodTestSessionCoverage(groupId, appId = null, buildId = null, testProjectId = null, testSessionId = null)
+        deleteBuildMethodTestDefinitionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = null,
+            testSessionId = null
+        )
+        deleteBuildMethodTestSessionCoverage(
+            groupId,
+            appId = null,
+            buildId = null,
+            testProjectId = null,
+            testSessionId = null
+        )
         deleteBuildMethodCoverage(groupId, appId = null, buildId = null, testProjectId = null)
         deleteBuildCoverage(groupId, appId = null, buildId = null, testProjectId = null, testSessionId = null)
         deleteMethodCoverage(groupId, appId = null, testProjectId = null)
@@ -3325,7 +3461,10 @@ class MetricsRepositoryImpl : MetricsRepository {
             append("DELETE FROM metrics.test_session_builds WHERE group_id = ?", groupId)
             appendOptional(" AND app_id = ?", appId)
             appendOptional(" AND build_id = ?", buildId)
-            appendOptional(" AND test_session_id IN (SELECT test_session_id FROM metrics.test_sessions WHERE test_project_id = ?)", testProjectId)
+            appendOptional(
+                " AND test_session_id IN (SELECT test_session_id FROM metrics.test_sessions WHERE test_project_id = ?)",
+                testProjectId
+            )
             appendOptional(" AND test_session_id = ?", testSessionId)
         }
     }

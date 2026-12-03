@@ -17,6 +17,8 @@ package com.epam.drill.admin.metrics
 
 import com.epam.drill.admin.common.scheduler.DrillScheduler
 import com.epam.drill.admin.common.scheduler.deleteMetricsDataJobKey
+import com.epam.drill.admin.config.configDIModule
+import com.epam.drill.admin.config.route.configRoutes
 import com.epam.drill.admin.metrics.config.etlDIModule
 import com.epam.drill.admin.metrics.config.metricsDIModule
 import com.epam.drill.admin.etl.job.IncrementalRunEtlJob
@@ -26,6 +28,7 @@ import com.epam.drill.admin.metrics.job.DeleteMetricsDataJob
 import com.epam.drill.admin.metrics.route.appsRoutes
 import com.epam.drill.admin.metrics.route.groupRoutes
 import com.epam.drill.admin.metrics.route.legacyMetricsRoutes
+import com.epam.drill.admin.metrics.route.releaseTracksRoutes
 import com.epam.drill.admin.metrics.route.testsRoutes
 import com.epam.drill.admin.metrics.views.ChangeType
 import com.epam.drill.admin.metrics.views.TestImpactStatus
@@ -72,6 +75,7 @@ fun havingData(testsData: suspend TestDataDsl.() -> Unit): HttpClient {
             dataManagementServicesDIModule,
             metricsDIModule,
             etlDIModule,
+            configDIModule,
             scheduler, configuration = {
                 put("drill.etl.lockLeaseSeconds", "5")
                 put("drill.etl.lockRetryDelaySeconds", "1")
@@ -85,7 +89,9 @@ fun havingData(testsData: suspend TestDataDsl.() -> Unit): HttpClient {
             legacyMetricsRoutes()
             groupRoutes()
             appsRoutes()
+            releaseTracksRoutes()
             testsRoutes()
+            configRoutes()
             route("/metrics") {
                 etlManagementRoutes()
             }

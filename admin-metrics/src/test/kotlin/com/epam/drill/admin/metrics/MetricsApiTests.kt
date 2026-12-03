@@ -15,6 +15,13 @@
  */
 package com.epam.drill.admin.metrics
 
+import com.epam.drill.admin.config.ConfigDatabaseConfig
+import com.epam.drill.admin.config.table.AppQualityGatesTable
+import com.epam.drill.admin.config.table.MilestoneAppTable
+import com.epam.drill.admin.config.table.MilestoneQualityGateTable
+import com.epam.drill.admin.config.table.MilestoneTable
+import com.epam.drill.admin.config.table.ReleaseTrackAppTable
+import com.epam.drill.admin.config.table.ReleaseTrackTable
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig
 import com.epam.drill.admin.metrics.config.executeUpdate
 import com.epam.drill.admin.test.MetricsDatabaseTests
@@ -33,9 +40,10 @@ import com.epam.drill.admin.writer.rawdata.table.TestSessionTable
 import org.jetbrains.exposed.sql.deleteAll
 import org.junit.jupiter.api.AfterEach
 
-abstract class LegacyMetricsApiTests : MetricsDatabaseTests(initialization = { default, metrics ->
+abstract class MetricsApiTests : MetricsDatabaseTests(initialization = { default, metrics ->
     RawDataWriterDatabaseConfig.init(default)
     MetricsDatabaseConfig.init(metrics)
+    ConfigDatabaseConfig.init(metrics)
 }) {
     @AfterEach
     fun cleanupDatabase() {
@@ -63,6 +71,14 @@ abstract class LegacyMetricsApiTests : MetricsDatabaseTests(initialization = { d
             executeUpdate("DELETE FROM metrics.test_sessions")
             executeUpdate("DELETE FROM metrics.build_methods")
             executeUpdate("DELETE FROM metrics.builds")
+        }
+        withTransaction(ConfigDatabaseConfig.database) {
+            MilestoneAppTable.deleteAll()
+            MilestoneQualityGateTable.deleteAll()
+            MilestoneTable.deleteAll()
+            ReleaseTrackAppTable.deleteAll()
+            ReleaseTrackTable.deleteAll()
+            AppQualityGatesTable.deleteAll()
         }
     }
 }

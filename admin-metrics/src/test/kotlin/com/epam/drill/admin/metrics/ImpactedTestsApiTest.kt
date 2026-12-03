@@ -27,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class ImpactedTestsApiTest : LegacyMetricsApiTests() {
+class ImpactedTestsApiTest : MetricsApiTests() {
 
     @Test
     fun `given a build with changes, impacted tests service should return a list of impacted tests`() {

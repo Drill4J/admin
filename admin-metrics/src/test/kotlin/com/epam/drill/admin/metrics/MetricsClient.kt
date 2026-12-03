@@ -15,7 +15,17 @@
  */
 package com.epam.drill.admin.metrics
 
+import com.epam.drill.admin.config.ConfigDatabaseConfig
+import com.epam.drill.admin.config.model.AppImpactGateTargets
+import com.epam.drill.admin.config.model.AppOverallGateTargets
+import com.epam.drill.admin.config.model.ImpactQualityGateTargets
+import com.epam.drill.admin.config.model.MilestoneAppInput
+import com.epam.drill.admin.config.model.MilestonePayload
+import com.epam.drill.admin.config.model.OverallQualityGateTargets
+import com.epam.drill.admin.config.model.ReleaseTrackPayload
+import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.metrics.views.TestImpactStatus
+import com.epam.drill.admin.test.withTransaction
 import com.epam.drill.admin.writer.rawdata.route.payload.InstancePayload
 import com.epam.drill.admin.writer.rawdata.route.payload.SingleMethodPayload
 import com.epam.drill.admin.writer.rawdata.route.payload.TestDetails
@@ -34,6 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.exposed.sql.insert
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -57,6 +68,7 @@ suspend fun HttpClient.postImpactedTests(
                     key,
                     JsonArray(value.map { item -> JsonPrimitive(item.toString()) })
                 )
+
                 else -> put(key, value.toString())
             }
         }
@@ -86,6 +98,7 @@ suspend fun HttpClient.postImpactedTestsFilterOptions(
                     key,
                     JsonArray(value.map { item -> JsonPrimitive(item.toString()) })
                 )
+
                 else -> put(key, value.toString())
             }
         }
@@ -180,28 +193,141 @@ suspend fun HttpClient.syncMethodIgnoreRules(
     }.assertSuccessStatus()
 }
 
+suspend fun HttpClient.postReleaseTrack(
+    groupId: String,
+    trackId: String,
+    apps: List<String>,
+): HttpResponse {
+    val response = post("/groups/$groupId/release-tracks") {
+        contentType(ContentType.Application.Json)
+        setBody(ReleaseTrackPayload(trackId))
+    }.assertSuccessStatus()
+    // TODO No API exists for registering apps on a release track
+    withTransaction(ConfigDatabaseConfig.database) {
+        apps.forEach { appId ->
+            ReleaseTrackAppTable.insert {
+                it[ReleaseTrackAppTable.groupId] = groupId
+                it[ReleaseTrackAppTable.trackId] = trackId
+                it[ReleaseTrackAppTable.appId] = appId
+            }
+        }
+    }
+    return response
+}
+
+suspend fun HttpClient.getReleaseTracks(
+    groupId: String,
+): HttpResponse {
+    return get("/groups/${groupId}/release-tracks/list").assertSuccessStatus()
+}
+
+suspend fun HttpClient.putMilestone(
+    groupId: String,
+    trackId: String,
+    milestoneId: String,
+    apps: List<MilestoneAppInput>,
+): HttpResponse {
+    return put("/groups/${groupId}/release-tracks/${trackId}/milestones") {
+        contentType(ContentType.Application.Json)
+        setBody(MilestonePayload(milestoneId, apps))
+    }.assertSuccessStatus()
+}
+
+suspend fun HttpClient.getMilestones(
+    groupId: String,
+    trackId: String,
+): HttpResponse {
+    return get("/groups/${groupId}/release-tracks/${trackId}/milestones/list").assertSuccessStatus()
+}
+
+suspend fun HttpClient.putMilestoneOverallQualityGate(
+    groupId: String,
+    trackId: String,
+    milestoneId: String,
+    targets: OverallQualityGateTargets,
+): HttpResponse {
+    return put("/groups/${groupId}/release-tracks/${trackId}/milestones/${milestoneId}/quality-gates/overall") {
+        contentType(ContentType.Application.Json)
+        setBody(targets)
+    }.assertSuccessStatus()
+}
+
+suspend fun HttpClient.putMilestoneImpactQualityGate(
+    groupId: String,
+    trackId: String,
+    milestoneId: String,
+    targets: ImpactQualityGateTargets,
+): HttpResponse {
+    return put("/groups/${groupId}/release-tracks/${trackId}/milestones/${milestoneId}/quality-gates/impact") {
+        contentType(ContentType.Application.Json)
+        setBody(targets)
+    }.assertSuccessStatus()
+}
+
+suspend fun HttpClient.getAppOverallQualityGate(
+    groupId: String,
+    appId: String,
+): HttpResponse {
+    return get("/groups/${groupId}/apps/${appId}/quality-gates/overall").assertSuccessStatus()
+}
+
+suspend fun HttpClient.putAppOverallQualityGate(
+    groupId: String,
+    appId: String,
+    targets: AppOverallGateTargets,
+): HttpResponse {
+    return put("/groups/${groupId}/apps/${appId}/quality-gates/overall") {
+        contentType(ContentType.Application.Json)
+        setBody(targets)
+    }.assertSuccessStatus()
+}
+
+suspend fun HttpClient.getAppImpactQualityGate(
+    groupId: String,
+    appId: String,
+): HttpResponse {
+    return get("/groups/${groupId}/apps/${appId}/quality-gates/impact").assertSuccessStatus()
+}
+
+suspend fun HttpClient.putAppImpactQualityGate(
+    groupId: String,
+    appId: String,
+    targets: AppImpactGateTargets,
+): HttpResponse {
+    return put("/groups/${groupId}/apps/${appId}/quality-gates/impact") {
+        contentType(ContentType.Application.Json)
+        setBody(targets)
+    }.assertSuccessStatus()
+}
+
 fun TestDetails.assertTestIsImpacted(data: List<Map<String, Any?>>) {
-    assertTrue(data.any {
-        it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.IMPACTED.name
-    }, "Expected test [${this.testName}] to be impacted, but ${
-        getImpactStatus(data) ?: "it was not found"
-    } in response of impacted tests.")
+    assertTrue(
+        data.any {
+            it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.IMPACTED.name
+        }, "Expected test [${this.testName}] to be impacted, but ${
+            getImpactStatus(data) ?: "it was not found"
+        } in response of impacted tests."
+    )
 }
 
 fun TestDetails.assertTestIsNotImpacted(data: List<Map<String, Any?>>) {
-    assertTrue(data.any {
-        it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.NOT_IMPACTED.name
-    }, "Expected test [${this.testName}] to be not impacted, but ${
-        getImpactStatus(data) ?: "it was not found"
-    } in response of impacted tests.")
+    assertTrue(
+        data.any {
+            it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.NOT_IMPACTED.name
+        }, "Expected test [${this.testName}] to be not impacted, but ${
+            getImpactStatus(data) ?: "it was not found"
+        } in response of impacted tests."
+    )
 }
 
 fun TestDetails.assertTestHasUnknownImpact(data: List<Map<String, Any?>>) {
-    assertTrue(data.any {
-        it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.UNKNOWN_IMPACT.name
-    }, "Expected test [${this.testName}] to have unknown impact, but ${
-        getImpactStatus(data) ?: "it was not found"
-    } in response of impacted tests.")
+    assertTrue(
+        data.any {
+            it["testName"] == this.testName && it["testPath"] == this.path && it["impactStatus"] == TestImpactStatus.UNKNOWN_IMPACT.name
+        }, "Expected test [${this.testName}] to have unknown impact, but ${
+            getImpactStatus(data) ?: "it was not found"
+        } in response of impacted tests."
+    )
 }
 
 private fun TestDetails.getImpactStatus(data: List<Map<String, Any?>>): Any? =

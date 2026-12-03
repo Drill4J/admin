@@ -57,7 +57,7 @@ private fun treemapAll(
     return valid && nodes.isNotEmpty()
 }
 
-class CoverageTreemapTest : LegacyMetricsApiTests() {
+class CoverageTreemapTest : MetricsApiTests() {
     @Test
     fun `given build with no methods no coverage, coverage-treemap should return empty list`() {
         havingData {
