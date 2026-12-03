@@ -15,7 +15,6 @@
  */
 package com.epam.drill.admin.config.service.impl
 
-import com.epam.drill.admin.common.exception.ConflictException
 import com.epam.drill.admin.config.ConfigDatabaseConfig.transaction
 import com.epam.drill.admin.config.model.AppImpactGateTargets
 import com.epam.drill.admin.config.model.AppOverallGateTargets
@@ -39,11 +38,9 @@ class ConfigServiceImpl(
     private val appQualityGateRepository: AppQualityGateRepository
 ) : ConfigService {
 
-    override suspend fun createTrack(groupId: String, trackId: String, apps: List<String>) = transaction {
-        if (releaseTrackRepository.existsByTrackId(groupId, trackId)) {
-            throw ConflictException("Release track '$trackId' already exists in group '$groupId'")
-        }
-        releaseTrackRepository.insert(groupId, trackId)
+    override suspend fun saveTrack(groupId: String, trackId: String, apps: List<String>) = transaction {
+        releaseTrackRepository.upsert(groupId, trackId)
+        releaseTrackRepository.deleteApps(groupId, trackId)
         if (apps.isNotEmpty()) {
             releaseTrackRepository.insertApps(groupId, trackId, apps.toSet())
         }

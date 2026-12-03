@@ -27,7 +27,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
 import io.ktor.server.request.receive
 import io.ktor.server.resources.get
-import io.ktor.server.resources.post
 import io.ktor.server.resources.put
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -52,9 +51,9 @@ class MilestoneQualityGates(val parent: Milestones.MilestoneId) {
 fun Route.configReleaseTracksRoutes() {
     val configService by closestDI().instance<ConfigService>()
 
-    post<ReleaseTracks> { params ->
+    put<ReleaseTracks> { params ->
         val payload = call.receive<ReleaseTrackPayload>()
-        configService.createTrack(params.parent.groupId, payload.trackId, payload.apps)
+        configService.saveTrack(params.parent.groupId, payload.trackId, payload.apps)
         call.respond(HttpStatusCode.OK, ApiResponse(null))
     }
 

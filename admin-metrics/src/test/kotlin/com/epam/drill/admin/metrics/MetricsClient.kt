@@ -189,12 +189,12 @@ suspend fun HttpClient.syncMethodIgnoreRules(
     }.assertSuccessStatus()
 }
 
-suspend fun HttpClient.postReleaseTrack(
+suspend fun HttpClient.putReleaseTrack(
     groupId: String,
     trackId: String,
     apps: List<String>,
 ): HttpResponse {
-    return post("/groups/$groupId/release-tracks") {
+    return put("/groups/$groupId/release-tracks") {
         contentType(ContentType.Application.Json)
         setBody(ReleaseTrackPayload(trackId, apps))
     }.assertSuccessStatus()

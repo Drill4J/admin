@@ -18,9 +18,9 @@ package com.epam.drill.admin.config.repository
 import java.time.LocalDateTime
 
 interface ReleaseTrackRepository {
-    fun existsByTrackId(groupId: String, trackId: String): Boolean
-    fun insert(groupId: String, trackId: String)
+    fun upsert(groupId: String, trackId: String)
     fun insertApps(groupId: String, trackId: String, appIds: Set<String>)
+    fun deleteApps(groupId: String, trackId: String)
     fun getList(groupId: String): List<ReleaseTrackRow>
     fun getListLight(groupId: String): List<ReleaseTrackRow>
 }

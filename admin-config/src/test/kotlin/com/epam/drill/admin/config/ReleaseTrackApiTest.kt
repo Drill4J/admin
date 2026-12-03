@@ -16,13 +16,14 @@
 package com.epam.drill.admin.config
 
 import com.epam.drill.admin.config.route.configRoutes
+import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
 import com.epam.drill.admin.test.DatabaseTests
 import com.epam.drill.admin.test.assertJsonEquals
 import com.epam.drill.admin.test.drillApplication
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -58,8 +59,33 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     }
 
     @Test
-    fun `given new track, post creates it in database and returns OK`(): Unit = runBlocking {
-        client.post("groups/$GROUP/release-tracks") {
+    fun `given new track, put creates it in database and returns OK`(): Unit = runBlocking {
+        client.put("groups/$GROUP/release-tracks") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"trackId": "$TRACK", "apps": ["checkout", "inventory"]}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val apps = ReleaseTrackAppTable.selectAll()
+                .where { ReleaseTrackAppTable.trackId eq TRACK }
+                .map { it[ReleaseTrackAppTable.appId] }
+                .toSet()
+            assertEquals(setOf("checkout", "inventory"), apps)
+        }
+    }
+
+    @Test
+    fun `given existing track, put with same trackId returns OK`(): Unit = runBlocking {
+        client.put("groups/$GROUP/release-tracks") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"trackId": "$TRACK"}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
             setBody("""{"trackId": "$TRACK"}""")
         }.apply {
@@ -69,48 +95,34 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
         transaction {
             assertEquals(1, ReleaseTrackTable.selectAll()
                 .where { ReleaseTrackTable.groupId eq GROUP }.count())
-            val row = ReleaseTrackTable.selectAll()
-                .where { ReleaseTrackTable.groupId eq GROUP }
-                .single()
-            assertEquals(TRACK, row[ReleaseTrackTable.trackId])
         }
     }
 
     @Test
-    fun `given existing track, post with same trackId returns 409 Conflict`(): Unit = runBlocking {
-        client.post("groups/$GROUP/release-tracks") {
+    fun `given existing track, second put with different apps replaces old apps`(): Unit = runBlocking {
+        client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "$TRACK"}""")
+            setBody("""{"trackId": "$TRACK", "apps": ["checkout", "inventory"]}""")
+        }
+
+        client.put("groups/$GROUP/release-tracks") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"trackId": "$TRACK", "apps": ["billing"]}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
 
-        client.post("groups/$GROUP/release-tracks") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "$TRACK"}""")
-        }.apply {
-            assertEquals(HttpStatusCode.Conflict, status)
-        }
-    }
-
-    @Test
-    fun `given existing track, post with same trackId in different case returns 409 Conflict`(): Unit = runBlocking {
-        client.post("groups/$GROUP/release-tracks") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "$TRACK"}""")
-        }
-
-        client.post("groups/$GROUP/release-tracks") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "${TRACK.uppercase()}"}""")
-        }.apply {
-            assertEquals(HttpStatusCode.Conflict, status)
+        transaction {
+            val apps = ReleaseTrackAppTable.selectAll()
+                .where { ReleaseTrackAppTable.trackId eq TRACK }
+                .map { it[ReleaseTrackAppTable.appId] }
+            assertEquals(listOf("billing"), apps)
         }
     }
 
     @Test
     fun `given track in database, get returns it with milestoneCount`(): Unit = runBlocking {
-        client.post("groups/$GROUP/release-tracks") {
+        client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
             setBody("""{"trackId": "$TRACK"}""")
         }

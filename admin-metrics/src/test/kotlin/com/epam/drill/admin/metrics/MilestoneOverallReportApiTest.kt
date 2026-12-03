@@ -128,7 +128,7 @@ private fun HttpClient.initMilestoneConfig(
     methodsTarget: Int? = null,
     testsTarget: Int? = null,
 ) = runBlocking {
-    postReleaseTrack(testGroup, testTrack, listOf(appId))
+    putReleaseTrack(testGroup, testTrack, listOf(appId))
     putMilestone(testGroup, testTrack, testMilestone, listOf(MilestoneAppInput(appId, buildId)))
     if (coverageTarget != null || methodsTarget != null || testsTarget != null) {
         putMilestoneOverallQualityGate(

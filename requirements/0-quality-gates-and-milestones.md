@@ -209,7 +209,7 @@ GET /api/builds
 ### Release tracks
 
 ```http
-POST /api/groups/{groupId}/release-tracks
+PUT /api/groups/{groupId}/release-tracks
 ```
 
 ```json

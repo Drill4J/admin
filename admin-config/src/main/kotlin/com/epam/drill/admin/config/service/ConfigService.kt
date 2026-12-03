@@ -25,7 +25,7 @@ import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackView
 
 interface ConfigService {
-    suspend fun createTrack(groupId: String, trackId: String, apps: List<String> = emptyList())
+    suspend fun saveTrack(groupId: String, trackId: String, apps: List<String> = emptyList())
     suspend fun getTracks(groupId: String): List<ReleaseTrackView>
     suspend fun getMilestones(groupId: String, trackId: String): List<MilestoneListItem>
     suspend fun saveMilestone(groupId: String, trackId: String, payload: MilestonePayload)

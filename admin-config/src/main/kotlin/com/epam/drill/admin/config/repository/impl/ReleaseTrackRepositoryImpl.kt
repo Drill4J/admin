@@ -24,26 +24,26 @@ import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.batchInsert
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.lowerCase
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.TransactionManager
+import org.jetbrains.exposed.sql.upsert
 
 class ReleaseTrackRepositoryImpl : ReleaseTrackRepository {
 
-    override fun existsByTrackId(groupId: String, trackId: String): Boolean {
-        return ReleaseTrackTable.selectAll()
-            .where {
-                (ReleaseTrackTable.groupId eq groupId) and
-                        (ReleaseTrackTable.trackId.lowerCase() eq trackId.lowercase())
-            }
-            .count() > 0
-    }
-
-    override fun insert(groupId: String, trackId: String) {
-        ReleaseTrackTable.insert {
+    override fun upsert(groupId: String, trackId: String) {
+        ReleaseTrackTable.upsert(
+            ReleaseTrackTable.groupId,
+            ReleaseTrackTable.trackId,
+            onUpdateExclude = listOf(ReleaseTrackTable.createdAt)
+        ) {
             it[this.groupId] = groupId
             it[this.trackId] = trackId
+        }
+    }
+
+    override fun deleteApps(groupId: String, trackId: String) {
+        ReleaseTrackAppTable.deleteWhere {
+            (ReleaseTrackAppTable.groupId eq groupId) and (ReleaseTrackAppTable.trackId eq trackId)
         }
     }
 
