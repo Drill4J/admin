@@ -19,6 +19,7 @@ import com.epam.drill.admin.common.exception.BuildNotFound
 import com.epam.drill.admin.common.exception.ResourceNotFoundException
 import com.epam.drill.admin.common.service.generateBuildId
 import com.epam.drill.admin.common.service.parseBuildId
+import com.epam.drill.admin.config.repository.QualityGateTargetRepository
 import com.epam.drill.admin.etl.service.EtlService
 import com.epam.drill.admin.metrics.config.MetricsConfig
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig.transaction
@@ -44,6 +45,7 @@ import java.time.LocalDateTime
 
 class MetricsServiceImpl(
     private val metricsRepository: MetricsRepository,
+    private val qualityGateTargetRepository: QualityGateTargetRepository,
     private val metricsServiceUiLinksConfig: MetricsServiceUiLinksConfig,
     private val metricsConfig: MetricsConfig,
     private val etlService: EtlService,
@@ -928,7 +930,7 @@ class MetricsServiceImpl(
         milestoneId: String,
     ): MilestoneReportView {
         val coverageData = metricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
-        val targets = metricsRepository.getMilestoneQualityGateTargets(groupId, trackId, milestoneId)
+        val targets = qualityGateTargetRepository.getOverallTargets(groupId, trackId, milestoneId)
         val testsData = metricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
 
         if (coverageData == null) {
@@ -945,12 +947,9 @@ class MetricsServiceImpl(
         val missedMethods = (coverageData["aggregated_missed_methods"] as? Number)?.toInt()
         val totalMethods = (coverageData["total_methods"] as? Number)?.toInt()
 
-        val coverageTarget = targets?.get("overall_coverage_target_percentage")
-            ?.let { (it as java.math.BigDecimal).toDouble() }
-        val methodsTarget = targets?.get("overall_methods_coverage_target_percentage")
-            ?.let { (it as java.math.BigDecimal).toDouble() }
-        val testsTarget = targets?.get("overall_passed_tests_target_percentage")
-            ?.let { (it as java.math.BigDecimal).toDouble() }
+        val coverageTarget = targets?.coverageTargetPercentage
+        val methodsTarget = targets?.methodsCoverageTargetPercentage
+        val testsTarget = targets?.passedTestsTargetPercentage
 
         val hasAnyTarget = coverageTarget != null || methodsTarget != null || testsTarget != null
 

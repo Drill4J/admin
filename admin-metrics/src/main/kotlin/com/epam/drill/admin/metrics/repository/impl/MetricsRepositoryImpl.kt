@@ -3130,22 +3130,6 @@ class MetricsRepositoryImpl : MetricsRepository {
         }.firstOrNull()
     }
 
-    override suspend fun getMilestoneQualityGateTargets(
-        groupId: String, trackId: String, milestoneId: String,
-    ): Map<String, Any?>? = transaction {
-        executeQueryReturnMap(
-            """
-            SELECT
-                overall_coverage_target_percentage,
-                overall_methods_coverage_target_percentage,
-                overall_passed_tests_target_percentage
-            FROM config.milestone_quality_gates
-            WHERE group_id = ? AND track_id = ? AND milestone_id = ?
-            """.trimIndent(),
-            groupId, trackId, milestoneId
-        ).firstOrNull()
-    }
-
     override suspend fun getMilestoneTestCounts(
         groupId: String, trackId: String, milestoneId: String,
     ): Map<String, Any?>? = transaction {

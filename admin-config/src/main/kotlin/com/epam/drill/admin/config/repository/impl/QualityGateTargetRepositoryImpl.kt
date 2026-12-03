@@ -15,10 +15,14 @@
  */
 package com.epam.drill.admin.config.repository.impl
 
+import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.repository.QualityGateTargetRepository
 import com.epam.drill.admin.config.table.MilestoneQualityGateTable
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
 class QualityGateTargetRepositoryImpl : QualityGateTargetRepository {
@@ -71,5 +75,26 @@ class QualityGateTargetRepositoryImpl : QualityGateTargetRepository {
             it[impactMethodsCoverageTarget] = targets.methodsCoverageTargetPercentage?.toBigDecimal()
             it[impactPassedTestsTarget] = targets.passedTestsTargetPercentage?.toBigDecimal()
         }
+    }
+
+    override suspend fun getOverallTargets(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): OverallQualityGateTargets? = ConfigDatabaseConfig.transaction {
+        MilestoneQualityGateTable.selectAll()
+            .where {
+                (MilestoneQualityGateTable.groupId eq groupId) and
+                (MilestoneQualityGateTable.trackId eq trackId) and
+                (MilestoneQualityGateTable.milestoneId eq milestoneId)
+            }
+            .firstOrNull()
+            ?.let { row ->
+                OverallQualityGateTargets(
+                    coverageTargetPercentage = row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble(),
+                    methodsCoverageTargetPercentage = row[MilestoneQualityGateTable.overallMethodsCoverageTarget]?.toDouble(),
+                    passedTestsTargetPercentage = row[MilestoneQualityGateTable.overallPassedTestsTarget]?.toDouble(),
+                )
+            }
     }
 }

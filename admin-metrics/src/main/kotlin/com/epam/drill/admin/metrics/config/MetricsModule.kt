@@ -15,6 +15,7 @@
  */
 package com.epam.drill.admin.metrics.config
 
+import com.epam.drill.admin.config.repository.QualityGateTargetRepository
 import com.epam.drill.admin.metrics.job.DeleteMetricsDataJob
 import com.epam.drill.admin.metrics.job.MetricsDataRetentionPolicyJob
 import com.epam.drill.admin.metrics.repository.MetricsRepository
@@ -37,6 +38,7 @@ val metricsDIModule
             val drillConfig: ApplicationConfig = instance<Application>().environment.config.config("drill")
             MetricsServiceImpl(
                 metricsRepository = instance(),
+                qualityGateTargetRepository = instance(),
                 metricsServiceUiLinksConfig = MetricsServiceUiLinksConfig(drillConfig.config("metrics.ui")),
                 metricsConfig = MetricsConfig(drillConfig.config("metrics")),
                 etlService = instance(),

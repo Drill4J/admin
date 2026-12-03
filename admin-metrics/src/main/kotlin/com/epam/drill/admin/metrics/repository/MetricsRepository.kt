@@ -612,8 +612,6 @@ interface MetricsRepository {
 
     suspend fun getMilestoneCoverageData(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
 
-    suspend fun getMilestoneQualityGateTargets(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
-
     suspend fun getMilestoneTestCounts(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
 
     suspend fun deleteAllAppDataByAppId(groupId: String, appId: String)
