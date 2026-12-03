@@ -20,7 +20,7 @@ import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Milestones
 import com.epam.drill.admin.metrics.models.SortOrder
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
 import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
 import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
 import com.epam.drill.admin.metrics.views.MilestoneAppView
@@ -95,7 +95,7 @@ fun Route.releaseTracksRoutes() {
 }
 
 fun Route.getMilestoneOverallReport() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
 
     get<MilestoneOverallReport> { params ->
         val data = metricsService.getMilestoneOverallReport(

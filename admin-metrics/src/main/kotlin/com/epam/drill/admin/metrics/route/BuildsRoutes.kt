@@ -24,7 +24,7 @@ import com.epam.drill.admin.metrics.models.MethodCriteria
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.metrics.route.Apps.AppId
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.AppsMetricsService
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
@@ -288,7 +288,7 @@ fun Route.buildsRoutes() {
 }
 
 fun Route.getBuildTestSessions() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.TestSessions> { params ->
         val data = metricsService.getBuildTestSessions(
@@ -314,7 +314,7 @@ fun Route.getBuildTestSessions() {
 }
 
 fun Route.getBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.List> { params ->
         val data = metricsService.getBuilds(
@@ -340,7 +340,7 @@ fun Route.getBuilds() {
 }
 
 fun Route.getBuildById() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId> { params ->
         val data = metricsService.getBuildDetail(params.buildId)
@@ -349,7 +349,7 @@ fun Route.getBuildById() {
 }
 
 fun Route.getBuildCoverageByProbes() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.CoverageByProbes> { params ->
         val data = metricsService.getBuildCoverageByProbes(
@@ -365,7 +365,7 @@ fun Route.getBuildCoverageByProbes() {
 }
 
 fun Route.getBuildCoverageByMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.CoverageByMethods> { params ->
         val data = metricsService.getBuildCoverageByMethods(
@@ -381,7 +381,7 @@ fun Route.getBuildCoverageByMethods() {
 }
 
 fun Route.getBuildChangesSummary() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.ChangesSummary> { params ->
         val data = metricsService.getChangesSummary(
@@ -393,7 +393,7 @@ fun Route.getBuildChangesSummary() {
 }
 
 fun Route.getSimilarBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.SimilarBuilds> { params ->
         val data = metricsService.getSimilarBuilds(params.parent.buildId)
@@ -402,7 +402,7 @@ fun Route.getSimilarBuilds() {
 }
 
 fun Route.getBuildTestSessionStats() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.TestSessionSummary> { params ->
         val data = metricsService.getBuildTestSessionStats(params.parent.buildId)
@@ -411,7 +411,7 @@ fun Route.getBuildTestSessionStats() {
 }
 
 fun Route.getCoverageTreemap() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.CoverageChart> { params ->
         val treemap = metricsService.getCoverageTreemap(
@@ -433,7 +433,7 @@ fun Route.getCoverageTreemap() {
 }
 
 fun Route.getChangesCoverageTreemap() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.ChangesChart> { params ->
         val treemap = metricsService.getChangesCoverageTreemap(
@@ -456,7 +456,7 @@ fun Route.getChangesCoverageTreemap() {
 
 // TODO: discuss with team later — replaces main's getChanges() (/changes slim method-diff API).
 fun Route.getBuildChanges() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.Changes> { params ->
         check(params.baselineBuildId != null) { "baselineBuildId is required" }
@@ -489,7 +489,7 @@ fun Route.getBuildChanges() {
 }
 
 fun Route.getCoverage() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.Methods> { params ->
         val data = metricsService.getCoverage(
@@ -521,7 +521,7 @@ fun Route.getCoverage() {
 }
 
 fun Route.getCoverageByPackage() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.CoverageByPackage> { params ->
         val data = metricsService.getCoverageByPackage(
@@ -536,7 +536,7 @@ fun Route.getCoverageByPackage() {
 }
 
 fun Route.getCoverageByClass() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Builds.BuildId.CoverageByClass> { params ->
         val data = metricsService.getCoverageByClass(
@@ -579,7 +579,7 @@ fun Route.getBuildTestTypesImpactChart() {
 }
 
 fun Route.postImpactedTests() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     post<ImpactedTests> { params ->
         val filters = call.receive<ImpactedTestFiltersBody>()
@@ -628,7 +628,7 @@ private suspend fun getImpactedTests(
     buildId: String,
     baselineBuildId: String?,
     filters: ImpactedTestFilters,
-    service: MetricsService
+    service: AppsMetricsService
 ): PagedList<TestView> {
     check(baselineBuildId != null) { "baselineBuildId is required" }
     return service.getImpactedTests(
@@ -663,7 +663,7 @@ private suspend fun getImpactedTests(
 }
 
 fun Route.getImpactedMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<ImpactedMethods> { params ->
         val data = getImpactedMethods(
@@ -685,7 +685,7 @@ fun Route.getImpactedMethods() {
 }
 
 fun Route.postImpactedMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     post<ImpactedMethods> { params ->
         val filters = call.receive<ImpactedTestFiltersBody>()
@@ -713,7 +713,7 @@ private suspend fun getImpactedMethods(
     buildId: String,
     baselineBuildId: String?,
     filters: ImpactedTestFilters,
-    service: MetricsService
+    service: AppsMetricsService
 ): PagedList<MethodView> {
     check(baselineBuildId != null) { "baselineBuildId is required" }
     return service.getImpactedMethods(

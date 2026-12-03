@@ -17,7 +17,7 @@ package com.epam.drill.admin.metrics.route
 
 import com.epam.drill.admin.common.config.ApiResponse
 import com.epam.drill.admin.common.route.Groups
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.AppsMetricsService
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
 import io.ktor.server.resources.get
@@ -34,7 +34,7 @@ fun Route.groupRoutes() {
 }
 
 fun Route.getGroups() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<GroupList> {
         val data = metricsService.getGroups()

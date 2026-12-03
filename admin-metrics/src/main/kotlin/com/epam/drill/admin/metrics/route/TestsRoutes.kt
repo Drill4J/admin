@@ -20,7 +20,7 @@ import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Groups
 import com.epam.drill.admin.metrics.models.SortOrder
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.TestMetricsService
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
@@ -150,7 +150,7 @@ fun Route.testsRoutes() {
 }
 
 fun Route.getTestSessions() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions> { params ->
         val data = metricsService.getGroupTestSessions(
@@ -187,7 +187,7 @@ fun Route.getTestSessions() {
 }
 
 fun Route.getTestSessionById() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId> { params ->
         val data = metricsService.getTestSessionDetail(
@@ -200,7 +200,7 @@ fun Route.getTestSessionById() {
 }
 
 fun Route.getTestSessionBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId.Builds> { params ->
         val data = metricsService.getTestSessionBuilds(
@@ -224,7 +224,7 @@ fun Route.getTestSessionBuilds() {
 }
 
 fun Route.getTestSessionCoverageSummary() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId.CoverageSummary> { params ->
         val data = metricsService.getTestSessionCoverageSummary(
@@ -239,7 +239,7 @@ fun Route.getTestSessionCoverageSummary() {
 
 
 fun Route.getTestSessionDefinitions() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId.Definitions> { params ->
         val data = metricsService.getTestSessionDefinitions(
@@ -265,7 +265,7 @@ fun Route.getTestSessionDefinitions() {
 }
 
 fun Route.getTestLaunches() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId.Launches> { params ->
         val data = metricsService.getTestLaunches(
@@ -328,7 +328,7 @@ fun Route.getTestLaunches() {
 }
 
 fun Route.getTestFileLaunches() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<TestSessions.TestSessionId.FileLaunches> { params ->
         val data = metricsService.getTestFileLaunches(

@@ -19,7 +19,7 @@ import com.epam.drill.admin.common.config.ApiResponse
 import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Groups
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.AppsMetricsService
 import com.epam.drill.admin.metrics.views.AppReportView
 import com.epam.drill.admin.metrics.views.PagedList
 import io.ktor.http.*
@@ -107,7 +107,7 @@ fun Route.appsRoutes() {
 }
 
 fun Route.getApps() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps> { params ->
         val data = metricsService.getApplications(
@@ -118,7 +118,7 @@ fun Route.getApps() {
 }
 
 fun Route.getAppBranches() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps.AppId.AppBranches> { params ->
         val data = metricsService.getAppBranches(
@@ -133,7 +133,7 @@ fun Route.getAppBranches() {
 }
 
 fun Route.getAppEnvIds() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps.AppId.AppEnvIds> { params ->
         val data = metricsService.getAppEnvIds(
@@ -148,7 +148,7 @@ fun Route.getAppEnvIds() {
 }
 
 fun Route.getAppTestTags() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps.AppId.AppTestTags> { params ->
         val data = metricsService.getAppTestTags(
@@ -163,7 +163,7 @@ fun Route.getAppTestTags() {
 }
 
 fun Route.getAppCoverageTrends() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps.AppId.AppCoverageTrends> { params ->
         val data = metricsService.getAppCoverageTrends(
@@ -180,7 +180,7 @@ fun Route.getAppCoverageTrends() {
 }
 
 fun Route.getAppChangesTrends() {
-    val metricsService by closestDI().instance<MetricsService>()
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Apps.AppId.AppChangesTrends> { params ->
         check(params.baselineBuildId != null) { "baselineBuildId parameter is required" }
