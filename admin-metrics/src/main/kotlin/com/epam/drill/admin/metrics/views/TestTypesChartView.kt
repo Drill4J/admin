@@ -23,3 +23,10 @@ data class TestTypesChartView(
     val probesTotal: Int,
     val byTestType: List<TestTypeEntry>,
 )
+
+@Serializable
+data class TestTypeEntry(
+    val testType: String,
+    val probesCovered: Int,
+    val probesTotal: Int,
+)

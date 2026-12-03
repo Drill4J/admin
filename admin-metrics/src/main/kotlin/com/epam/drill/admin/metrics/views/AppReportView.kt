@@ -18,9 +18,12 @@ package com.epam.drill.admin.metrics.views
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class AppReportView<T>(
+data class AppReportView(
     val appId: String,
     val buildId: String?,
-    val metrics: T,
-    val passed: Boolean?,
+    val baselineBuildId: String?,
+    val status: QualityGateStatus,
+    val codeCoveragePercentage: QualityGatePercentageResult? = null,
+    val methodsCoverage: QualityGateMethodsResult? = null,
+    val passedTests: QualityGateTestsResult? = null,
 )

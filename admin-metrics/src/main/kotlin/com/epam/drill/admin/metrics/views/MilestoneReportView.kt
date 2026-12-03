@@ -18,7 +18,11 @@ package com.epam.drill.admin.metrics.views
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MilestoneReportView<T>(
-    val apps: List<AppReportView<T>>,
-    val passed: Boolean?,
+data class MilestoneReportView(
+    val milestoneId: String,
+    val baselineMilestoneId: String?,
+    val status: QualityGateStatus,
+    val codeCoveragePercentage: QualityGatePercentageResult? = null,
+    val methodsCoverage: QualityGateMethodsResult? = null,
+    val passedTests: QualityGateTestsResult? = null,
 )

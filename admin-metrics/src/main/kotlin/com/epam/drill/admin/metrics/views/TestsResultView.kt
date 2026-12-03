@@ -22,6 +22,6 @@ import kotlinx.serialization.Serializable
 data class TestsResultView(
     val passedCount: Int,
     val failedCount: Int,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val missedCount: Int? = null,
+    val missedCount: Int? = null,
     val totalCount: Int,
 )

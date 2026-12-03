@@ -15,7 +15,6 @@
  */
 package com.epam.drill.admin.metrics.views
 
-import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -24,5 +23,5 @@ data class MethodsCoverageView(
     val isPassed: Boolean?,
     val coveredCount: Int?,
     val totalCount: Int?,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val missedCount: Int? = null,
+    val missedCount: Int? = null,
 )

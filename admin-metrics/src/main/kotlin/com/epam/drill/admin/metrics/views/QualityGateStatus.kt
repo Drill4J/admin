@@ -15,13 +15,23 @@
  */
 package com.epam.drill.admin.metrics.views
 
-import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TestProjectOverallView(
-    val totalTests: Int,
-    val passedTests: Int,
-    val failedTests: Int,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val missedTests: Int? = null,
-)
+enum class QualityGateStatus {
+    @SerialName("passing")
+    PASSING,
+
+    @SerialName("failing")
+    FAILING,
+
+    @SerialName("calculating")
+    CALCULATING,
+
+    @SerialName("not_set")
+    NOT_SET,
+
+    @SerialName("select_baseline")
+    SELECT_BASELINE,
+}

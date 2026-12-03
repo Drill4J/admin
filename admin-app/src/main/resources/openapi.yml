@@ -2452,8 +2452,8 @@ paths:
     get:
       summary: Get milestone overall quality gate report
       description: |
-        Returns the overall quality gate report for all apps in the milestone,
-        evaluating coverage metrics against configured overall targets.
+        Returns the overall quality gate report for the milestone: code coverage, methods coverage
+        and passed tests summed over the pinned builds, evaluated against the milestone's overall targets.
       operationId: getMilestoneOverallReport
       tags:
         - release-tracks
@@ -2482,13 +2482,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/MilestoneOverallReportDataResponse'
   /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/impact-report:
     get:
       summary: Get milestone impact quality gate report
       description: |
-        Returns the impact quality gate report for all apps in the milestone,
-        evaluating change coverage metrics against configured impact targets.
+        Returns the impact quality gate report for the milestone: changed code, changed methods
+        and impacted tests, evaluated against the milestone's impact targets.
+        When there is no effective baseline, `status` is `select_baseline` and the metrics are omitted.
       operationId: getMilestoneImpactReport
       tags:
         - release-tracks
@@ -2514,7 +2515,9 @@ paths:
         - name: baselineMilestoneId
           in: query
           required: false
-          description: Baseline milestone to compare change coverage against.
+          description: |
+            Optional. Must be another milestone on the same track.
+            When omitted, the previous milestone on the track is used; the first milestone has no baseline.
           schema:
             type: string
       responses:
@@ -2523,7 +2526,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/MilestoneImpactReportDataResponse'
   /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/apps:
     get:
       summary: Get apps in a milestone
@@ -5494,16 +5497,101 @@ components:
         passed:
           type: boolean
           nullable: true
-    MilestoneReportView:
+    GateStatus:
+      type: string
+      description: |
+        `passing` - every check in the gate is met.
+        `failing` - at least one check is missed.
+        `calculating` - a pinned build is not ready in metrics yet.
+        `not_set` - targets for the gate have not been saved.
+        `select_baseline` - impact gate only, no baseline milestone is in effect.
+      enum: [ passing, failing, calculating, not_set, select_baseline ]
+    QualityGateMethodsResult:
       type: object
       properties:
-        apps:
-          type: array
-          items:
-            $ref: '#/components/schemas/AppReportView'
-        passed:
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
+        targetPercentage:
+          type: number
+          format: double
+          nullable: true
+        isPassed:
           type: boolean
           nullable: true
+        coveredCount:
+          type: integer
+          nullable: true
+        totalCount:
+          type: integer
+          nullable: true
+        missedCount:
+          type: integer
+          description: Impact report only. `totalCount - coveredCount`.
+    QualityGateTestsResult:
+      type: object
+      properties:
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
+        targetPercentage:
+          type: number
+          format: double
+          nullable: true
+        isPassed:
+          type: boolean
+          nullable: true
+        passedCount:
+          type: integer
+        failedCount:
+          type: integer
+        missedCount:
+          type: integer
+          description: Impact report only. Tests that were impacted and never executed.
+        totalCount:
+          type: integer
+    MilestoneOverallReportView:
+      type: object
+      properties:
+        milestoneId:
+          type: string
+        status:
+          $ref: '#/components/schemas/GateStatus'
+        codeCoveragePercentage:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+        methodsCoverage:
+          $ref: '#/components/schemas/QualityGateMethodsResult'
+        passedTests:
+          $ref: '#/components/schemas/QualityGateTestsResult'
+    MilestoneOverallReportDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MilestoneOverallReportView'
+    MilestoneImpactReportView:
+      type: object
+      description: The three metric objects are omitted when `status` is `select_baseline`.
+      properties:
+        milestoneId:
+          type: string
+        baselineMilestoneId:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/GateStatus'
+        codeCoveragePercentage:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+        methodsCoverage:
+          $ref: '#/components/schemas/QualityGateMethodsResult'
+        passedTests:
+          $ref: '#/components/schemas/QualityGateTestsResult'
+    MilestoneImpactReportDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MilestoneImpactReportView'
     TestTypeEntry:
       type: object
       properties:

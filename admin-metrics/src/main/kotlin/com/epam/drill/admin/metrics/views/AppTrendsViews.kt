@@ -23,14 +23,8 @@ data class CoverageTrendPointView(
     val buildId: String,
     val buildLabel: String,
     val buildDate: LocalDateTime?,
-    /** Isolated / own coverage percent (0–100). */
     val isolatedCoveragePercent: Double,
-    /**
-     * Additional coverage from other builds only (aggregated − isolated), 0–100.
-     * Stacked on top of [isolatedCoveragePercent]; sum equals aggregated coverage.
-     */
     val otherBuildsCoveragePercent: Double,
-    /** Aggregated coverage percent (0–100); always >= [isolatedCoveragePercent]. */
     val aggregatedCoveragePercent: Double,
 )
 
@@ -39,19 +33,10 @@ data class ChangesTrendPointView(
     val buildId: String,
     val buildLabel: String,
     val buildDate: LocalDateTime?,
-    /** Probe (code) change totals vs baseline. */
     val totalProbes: Int,
     val coveredProbes: Int,
-    /**
-     * Aggregated covered probes (own + other builds); always >= [coveredProbes].
-     * Matches Metabase "Covered in other builds" (absolute aggregated, not delta).
-     */
     val coveredInOtherBuildsProbes: Int,
-    /** Method change totals vs baseline. */
     val totalMethods: Int,
     val coveredMethods: Int,
-    /**
-     * Aggregated covered methods (own + other builds); always >= [coveredMethods].
-     */
     val coveredInOtherBuildsMethods: Int,
 )

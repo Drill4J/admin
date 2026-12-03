@@ -29,7 +29,7 @@ Configuration for release tracks and the two quality gates (overall testing, imp
 
 The UI for this lives on `drill4j-ui` branch `feature/release-tracks-and-qg-mock`. That branch is mock data only: nothing in `api-metrics.js` calls these routes yet. Paths below are the contract that mock has to be replaced with.
 
-All routes are under `/api/metrics`, same auth as the other metrics routes (`jwt` or `api-key`). Reads are `USER` and `ADMIN`. Writes are `ADMIN`.
+All routes are under `/api`, same auth as the other metrics routes (`jwt` or `api-key`). Reads are `USER` and `ADMIN`. Writes are `ADMIN`.
 
 `groupId` is always in the path. A few calls in the original notes omitted it (`POST /release-tracks`); those are normalized here.
 
@@ -179,7 +179,7 @@ Null targets mean that gate is not set, the same rule as `milestone_quality_gate
 For dropdowns and agents. No coverage, no gate status.
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/list
+GET /api/groups/{groupId}/release-tracks/list
 ```
 
 ```json
@@ -187,7 +187,7 @@ GET /api/metrics/groups/{groupId}/release-tracks/list
 ```
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/list
+GET /api/groups/{groupId}/release-tracks/{trackId}/milestones/list
 ```
 
 Ids for this track only. The milestone report's baseline dropdown uses this list and omits the milestone being viewed.
@@ -202,14 +202,14 @@ Ids for this track only. The milestone report's baseline dropdown uses this list
 Apps and builds already have list endpoints. The create-milestone screen uses those for the include switch and the build picker.
 
 ```http
-GET /api/metrics/applications?groupId=
-GET /api/metrics/builds
+GET /api/applications?groupId=
+GET /api/builds
 ```
 
 ### Release tracks
 
 ```http
-POST /api/metrics/groups/{groupId}/release-tracks
+POST /api/groups/{groupId}/release-tracks
 ```
 
 ```json
@@ -219,7 +219,7 @@ POST /api/metrics/groups/{groupId}/release-tracks
 `409` when `trackId` already exists in the group, case-insensitive.
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks
+GET /api/groups/{groupId}/release-tracks
 ```
 
 The tracks table. `milestoneCount` and `latest` are derived. `latest` is the milestone with the greatest `created_at`. Its impact gate uses the previous milestone on the same track, the one with the next greatest `created_at`. The first milestone has no baseline, so `impact` is omitted.
@@ -284,7 +284,7 @@ The tracks table. `milestoneCount` and `latest` are derived. `latest` is the mil
 ### Milestones
 
 ```http
-PUT /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones
+PUT /api/groups/{groupId}/release-tracks/{trackId}/milestones
 ```
 
 Creates or replaces a milestone. The client sends the full included-app list. Every `appId` must already be in `release_track_apps` for this track. Apps omitted from `apps` are removed from this milestone only. Older milestones stay as they were saved.
@@ -302,7 +302,7 @@ Creates or replaces a milestone. The client sends the full included-app list. Ev
 At least one app is required.
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones
+GET /api/groups/{groupId}/release-tracks/{trackId}/milestones
 ```
 
 The track page. Ordered by `created_at` descending.
@@ -319,7 +319,7 @@ The track page is this list: milestone name and created time. Gate status is on 
 ### Quality gate targets
 
 ```http
-PUT /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/overall
+PUT /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/overall
 ```
 
 ```json
@@ -331,7 +331,7 @@ PUT /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestone
 ```
 
 ```http
-PUT /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/impact
+PUT /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/quality-gates/impact
 ```
 
 Same body. The impact "passed tests" target applies to passed impacted tests / impacted tests, not to all executed tests.
@@ -351,7 +351,7 @@ Both report routes share one metric object:
 `valuePercentage` and `targetPercentage` are percentages `0..100`. `targetPercentage` and `isPassed` are `null` when the gate is `not_set` or `calculating`. `valuePercentage` is still returned when it can be computed.
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/overall-report
+GET /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/overall-report
 ```
 
 ```json
@@ -378,7 +378,7 @@ GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestone
 ```
 
 ```http
-GET /api/metrics/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/impact-report
+GET /api/groups/{groupId}/release-tracks/{trackId}/milestones/{milestoneId}/impact-report
     ?baselineMilestoneId=
 ```
 
@@ -417,8 +417,8 @@ When the effective baseline is null, `status` is `select_baseline` and the three
 ### App quality gates
 
 ```http
-GET /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/overall
-PUT /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/overall
+GET /api/groups/{groupId}/apps/{appId}/quality-gates/overall
+PUT /api/groups/{groupId}/apps/{appId}/quality-gates/overall
 ```
 
 ```json
@@ -430,8 +430,8 @@ PUT /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/overall
 ```
 
 ```http
-GET /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/impact
-PUT /api/metrics/groups/{groupId}/apps/{appId}/quality-gates/impact
+GET /api/groups/{groupId}/apps/{appId}/quality-gates/impact
+PUT /api/groups/{groupId}/apps/{appId}/quality-gates/impact
 ```
 
 ```json
@@ -488,7 +488,7 @@ GET .../milestones/{milestoneId}/apps
 
 `coverage` and `changeCoverage` are the absolute probe counts the "coverage by app size" treemap uses (tile size is `probesTotal` or the change total, color is the ratio). The original sketch had only percentages, which cannot size the tiles.
 
-The app name links to the existing build report: `/metrics/{groupId}/apps/{appId}/builds/{buildId}` with `baselineBuildId` when it is present.
+The app name links to the existing build report: `/{groupId}/apps/{appId}/builds/{buildId}` with `baselineBuildId` when it is present.
 
 ### Test projects table
 
@@ -567,11 +567,11 @@ Same rows as the apps table's `appId` + `coverage` (overall) or `changeCoverage`
 The build page header says there is no test-type coverage API yet and renders a placeholder. Same series as the milestone chart, for one build. Overall and impact are separate routes.
 
 ```http
-GET /api/metrics/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/overall-chart
+GET /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/overall-chart
 ```
 
 ```http
-GET /api/metrics/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart
+GET /apiroups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart
     ?baselineBuildId=
 ```
 

@@ -15,11 +15,16 @@
  */
 package com.epam.drill.admin.metrics.views
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TestTypeEntry(
-    val testType: String,
-    val probesCovered: Int,
-    val probesTotal: Int,
+data class QualityGateTestsResult(
+    val valuePercentage: Double?,
+    val targetPercentage: Double?,
+    val isPassed: Boolean?,
+    val passedCount: Int,
+    val failedCount: Int,
+    val missedCount: Int? = null,
+    val totalCount: Int,
 )

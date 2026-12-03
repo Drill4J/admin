@@ -21,7 +21,6 @@ import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Groups
 import com.epam.drill.admin.metrics.service.MetricsService
 import com.epam.drill.admin.metrics.views.AppReportView
-import com.epam.drill.admin.metrics.views.GateMetrics
 import com.epam.drill.admin.metrics.views.PagedList
 import io.ktor.http.*
 import io.ktor.resources.*
@@ -201,14 +200,14 @@ fun Route.getAppChangesTrends() {
 
 fun Route.getAppOverallReport() {
     get<Apps.AppId.OverallReport> { _ ->
-        val data: AppReportView<GateMetrics> = TODO("Not yet implemented")
+        val data: AppReportView = TODO("Not yet implemented")
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getAppImpactReport() {
     get<Apps.AppId.ImpactReport> { _ ->
-        val data: AppReportView<GateMetrics> = TODO("Not yet implemented")
+        val data: AppReportView = TODO("Not yet implemented")
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }

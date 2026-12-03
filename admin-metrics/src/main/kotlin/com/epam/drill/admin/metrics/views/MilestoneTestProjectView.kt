@@ -25,3 +25,11 @@ data class MilestoneTestProjectView(
     val overall: TestProjectOverallView,
     val impact: TestProjectOverallView?,
 )
+
+@Serializable
+data class TestProjectOverallView(
+    val totalTests: Int,
+    val passedTests: Int,
+    val failedTests: Int,
+    val missedTests: Int? = null,
+)
