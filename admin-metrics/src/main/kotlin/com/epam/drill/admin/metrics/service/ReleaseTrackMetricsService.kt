@@ -23,4 +23,11 @@ interface ReleaseTrackMetricsService {
         trackId: String,
         milestoneId: String,
     ): MilestoneReportView
+
+    suspend fun getMilestoneImpactReport(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): MilestoneReportView
 }

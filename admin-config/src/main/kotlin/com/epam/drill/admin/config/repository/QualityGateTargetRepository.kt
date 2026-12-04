@@ -22,4 +22,5 @@ interface QualityGateTargetRepository {
     fun upsertOverall(groupId: String, trackId: String, milestoneId: String, targets: OverallQualityGateTargets)
     fun upsertImpact(groupId: String, trackId: String, milestoneId: String, targets: ImpactQualityGateTargets)
     suspend fun getOverallTargets(groupId: String, trackId: String, milestoneId: String): OverallQualityGateTargets?
+    suspend fun getImpactTargets(groupId: String, trackId: String, milestoneId: String): ImpactQualityGateTargets?
 }

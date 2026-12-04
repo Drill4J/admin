@@ -3136,8 +3136,11 @@ class MetricsRepositoryImpl : MetricsRepository {
         executeQueryReturnMap {
             append(
                 """
-                SELECT passed_count, failed_count, total_count
-                FROM metrics.get_completed_tests(
+                SELECT 
+                    COUNT(*) FILTER (WHERE test_result = 'PASSED')::INT AS passed_count,
+                    COUNT(*) FILTER (WHERE test_result = 'FAILED')::INT AS failed_count,
+                    COUNT(*)::INT                                       AS total_count
+                FROM metrics.get_milestone_completed_tests(
                     input_group_id => ?,
                     input_release_track_id => ?,
                     input_milestone_id => ?
@@ -3147,6 +3150,67 @@ class MetricsRepositoryImpl : MetricsRepository {
             )
         }.firstOrNull()
             ?.takeIf { row -> (row["total_count"] as? Number)?.toInt()?.let { n -> n > 0 } == true }
+    }
+
+    override suspend fun getMilestoneChangeCoverageData(
+        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT
+                    aggregated_change_probes_coverage_ratio,
+                    aggregated_change_methods_coverage_ratio,
+                    aggregated_tested_change_methods,
+                    aggregated_missed_change_methods,
+                    total_change_methods
+                FROM metrics.get_milestones_with_coverage(
+                    input_group_id => ?,
+                    input_release_track_id => ?,
+                    input_milestone_id => ?,
+                    input_baseline_milestone_id => ?
+                )
+                """.trimIndent(),
+                groupId, trackId, milestoneId, baselineMilestoneId
+            )
+        }.firstOrNull()
+    }
+
+    override suspend fun getMilestoneImpactedTestCounts(
+        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT 
+                    COUNT(*) FILTER (WHERE ct.test_result = 'PASSED')::INT AS passed_count,
+                    COUNT(*) FILTER (WHERE ct.test_result = 'FAILED')::INT AS failed_count,
+                    COUNT(*) FILTER (WHERE ct.test_result IS NULL)::INT    AS missed_count,
+                    COUNT(*)::INT                                          AS total_count
+                """
+            )
+            append(
+                """
+                FROM metrics.get_milestone_impacted_tests(
+                    input_group_id => ?,
+                    input_release_track_id => ?,
+                    input_milestone_id => ?,
+                    input_baseline_milestone_id => ?
+                ) it
+                """,
+                groupId, trackId, milestoneId, baselineMilestoneId
+            )
+            append(
+                """
+                LEFT JOIN metrics.get_milestone_completed_tests(
+                    input_group_id => ?,
+                    input_release_track_id => ?,
+                    input_milestone_id => ?
+                ) ct ON ct.test_project_id = it.test_project_id AND ct.test_definition_id = it.test_definition_id 
+                """.trimIndent(),
+                groupId, trackId, milestoneId
+            )
+        }.firstOrNull()
     }
 
     override suspend fun deleteAllAppDataByAppId(

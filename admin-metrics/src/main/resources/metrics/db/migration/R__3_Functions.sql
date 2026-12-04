@@ -1616,60 +1616,217 @@ $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
 
 -----------------------------------------------------------------
 -- Function to get completed test counts (passed, failed, total)
--- @param input_build_ids: Optional array of build IDs to filter test launches
--- @param input_test_project_ids: Optional array of test project IDs to filter test launches
 -- @param input_group_id: Optional group ID to filter test launches by milestone
 -- @param input_release_track_id: Optional release track ID to filter test launches by milestone
 -- @param input_milestone_id: Optional milestone ID to filter test launches by milestone
--- @returns TABLE: A table containing counts of passed, failed, and total completed tests
-DROP FUNCTION IF EXISTS metrics.get_completed_tests CASCADE;
-CREATE OR REPLACE FUNCTION metrics.get_completed_tests(
-    input_group_id         VARCHAR   DEFAULT NULL,
+-- @param input_build_ids: Optional array of build IDs to filter test launches
+-- @param input_test_project_ids: Optional array of test project IDs to filter test launches
+-- @returns TABLE: A table containing last completed tests
+DROP FUNCTION IF EXISTS metrics.get_milestone_completed_tests CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_milestone_completed_tests(
+    input_group_id         VARCHAR,
+    input_release_track_id VARCHAR,
+    input_milestone_id     VARCHAR,
     input_build_ids        VARCHAR[] DEFAULT NULL,
-    input_test_project_ids VARCHAR[] DEFAULT NULL,
-    input_release_track_id VARCHAR   DEFAULT NULL,
-    input_milestone_id     VARCHAR   DEFAULT NULL
+    input_test_project_ids VARCHAR[] DEFAULT NULL
 )
 RETURNS TABLE (
-    passed_count INT,
-    failed_count INT,
-    total_count  INT
+    group_id VARCHAR,
+    test_project_id VARCHAR,
+    test_definition_id VARCHAR,
+    test_result VARCHAR
 )
 AS $$
 BEGIN
     RETURN QUERY
-    WITH filtered_launches AS (
+    SELECT DISTINCT ON (group_id, test_project_id, test_definition_id)
+        tl.group_id,
+        tl.test_project_id,
+        tl.test_definition_id,
+        tl.test_result
+    FROM metrics.test_launches tl
+    JOIN metrics.test_session_builds tsb ON tsb.group_id = tl.group_id AND tsb.test_session_id = tl.test_session_id
+    WHERE tl.group_id = input_group_id
+        AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
+        AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
+        AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
+            SELECT ma.build_id
+            FROM config.milestone_apps ma
+            WHERE ma.group_id = input_group_id
+              AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
+              AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
+        ))
+    ORDER BY group_id, test_project_id, test_definition_id, created_at DESC;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get changes in methods between two builds of each application
+-- @param input_group_id: The group ID
+-- @param input_release_track_id: The release track ID for which to retrieve method changes
+-- @param input_milestone_id: The milestone ID for which to retrieve method changes
+-- @param input_baseline_milestone_id: The baseline milestone ID for comparison
+-- @param include_equal: Boolean value indicating whether to include methods that are equal in both builds
+-- @param include_deleted: Boolean value indicating whether to include methods that were deleted in the target build
+-- @returns TABLE: A table containing changes in methods between the two builds of each application
+-----------------------------------------------------------------
+DROP FUNCTION IF EXISTS metrics.get_milestone_changes CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_milestone_changes(
+    input_group_id VARCHAR,
+    input_release_track_id VARCHAR,
+    input_milestone_id VARCHAR,
+    input_baseline_milestone_id VARCHAR,
+    include_equal BOOLEAN DEFAULT FALSE,
+    include_deleted BOOLEAN DEFAULT FALSE
+) RETURNS TABLE(
+    group_id VARCHAR,
+    app_id VARCHAR,
+    signature VARCHAR,
+    class_name VARCHAR,
+    method_name VARCHAR,
+    method_params VARCHAR,
+    return_type VARCHAR,
+    change_type VARCHAR
+) AS $$
+DECLARE
+    _build_ids VARCHAR[];
+    _baseline_build_ids VARCHAR[];
+BEGIN
+    -- Collect build IDs for the target milestone
+    SELECT ARRAY_AGG(ma.build_id)
+    INTO _build_ids
+    FROM config.milestone_apps ma
+    WHERE ma.group_id = input_group_id
+      AND ma.track_id = input_release_track_id
+      AND ma.milestone_id = input_milestone_id;
+
+    -- Return empty result set when the milestone has no apps
+    IF _build_ids IS NULL THEN
+        RETURN;
+    END IF;
+
+    -- Collect build IDs for the baseline milestone when specified
+    IF input_baseline_milestone_id IS NOT NULL THEN
+        SELECT ARRAY_AGG(ma.build_id)
+        INTO _baseline_build_ids
+        FROM config.milestone_apps ma
+        WHERE ma.group_id = input_group_id
+          AND ma.track_id = input_release_track_id
+          AND ma.milestone_id = input_baseline_milestone_id;
+    END IF;
+
+	RETURN QUERY
+	WITH changes AS (
+	    SELECT
+            m.group_id,
+            m.app_id,
+            m.signature,
+            MIN(m.class_name) AS class_name,
+            MIN(m.method_name) AS method_name,
+            MIN(m.method_params) AS method_params,
+            MIN(m.return_type) AS return_type,
+            MIN(bm.build_id) AS build_id,
+            CASE
+				WHEN COUNT(DISTINCT bm.method_id) > 1 THEN 'modified'
+                WHEN COUNT(*) > 1 THEN 'equal'
+                WHEN MIN(bm.build_id) = ANY(_build_ids) THEN 'new'
+                WHEN MIN(bm.build_id) = ANY(_baseline_build_ids) THEN 'deleted'
+                ELSE null
+            END::VARCHAR AS change_type
+        FROM metrics.build_methods bm
+        JOIN metrics.methods m ON m.group_id = bm.group_id AND m.app_id = bm.app_id AND m.method_id = bm.method_id AND m.ignore = false
+        WHERE bm.group_id = input_group_id
+            AND (bm.build_id = ANY(_build_ids) OR bm.build_id = ANY(_baseline_build_ids))
+        GROUP BY m.group_id, m.app_id, m.signature
+	)
+	SELECT
+        m.group_id::VARCHAR,
+        m.app_id::VARCHAR,
+        m.signature::VARCHAR,
+        m.class_name::VARCHAR,
+        m.method_name::VARCHAR,
+        m.method_params::VARCHAR,
+        m.return_type::VARCHAR,
+        m.change_type::VARCHAR
+    FROM changes m
+    WHERE true
+        -- Filters by changes
+        AND (include_equal OR m.change_type <> 'equal')
+        AND (include_deleted OR m.change_type <> 'deleted')
+    ;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get impacted tests
+-- @param input_group_id: Group ID
+-- @param input_release_track_id: Release track ID
+-- @param input_milestone_id: Milestone ID
+-- @param input_baseline_milestone_id: Baseline milestone ID on the same track
+-- @returns TABLE: A table containing
+DROP FUNCTION IF EXISTS metrics.get_milestone_impacted_tests CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_milestone_impacted_tests(
+    input_group_id              VARCHAR,
+    input_release_track_id      VARCHAR,
+    input_milestone_id          VARCHAR,
+    input_baseline_milestone_id VARCHAR,
+    input_test_project_ids VARCHAR[] DEFAULT NULL,
+    input_test_task_ids VARCHAR[] DEFAULT NULL,
+    input_coverage_app_env_ids VARCHAR[] DEFAULT NULL,
+    input_coverage_branches VARCHAR[] DEFAULT NULL,
+    input_coverage_period_from TIMESTAMP DEFAULT NULL
+)
+RETURNS TABLE (
+    group_id VARCHAR,
+    test_project_id VARCHAR,
+    test_definition_id VARCHAR,
+    impact_status VARCHAR,
+    impacted_methods NUMERIC
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH
+    changes AS (
         SELECT
-            tl.group_id,
-            tl.test_project_id,
-            tl.test_definition_id,
-            tl.passed,
-            tl.failed,
-            tl.created_at
-        FROM metrics.test_launches tl
-        JOIN metrics.test_session_builds tsb ON tsb.group_id = tl.group_id AND tsb.test_session_id = tl.test_session_id
-        WHERE tl.group_id = input_group_id
-            AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
-            AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
-            AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
-                SELECT ma.build_id
-                FROM config.milestone_apps ma
-                WHERE ma.group_id = input_group_id
-                  AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
-                  AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
-            ))
+            m.group_id,
+            m.app_id,
+            m.signature,
+            m.change_type
+        FROM metrics.get_milestone_changes(
+            input_group_id => input_group_id,
+            input_release_track_id => input_release_track_id,
+            input_milestone_id => input_milestone_id,
+            input_baseline_milestone_id => input_baseline_milestone_id,
+            include_deleted => true,
+            include_equal => false
+        ) m
     ),
-    latest_launches AS (
-        SELECT DISTINCT ON (group_id, test_project_id, test_definition_id)
-            passed,
-            failed
-        FROM filtered_launches
-        ORDER BY group_id, test_project_id, test_definition_id, created_at DESC
+    impacted_tests AS (
+        SELECT
+            tc.group_id,
+            tc.test_project_id,
+            tc.test_definition_id,
+            COUNT(DISTINCT tc.signature) AS impacted_methods
+        FROM metrics.test_to_code_mapping tc
+        JOIN changes changed_m ON changed_m.group_id = tc.group_id AND changed_m.app_id = tc.app_id AND changed_m.signature = tc.signature
+        JOIN metrics.test_definitions td ON td.group_id = tc.group_id AND td.test_definition_id = tc.test_definition_id
+        WHERE tc.group_id = input_group_id
+          -- Filters
+          AND (input_coverage_branches IS NULL OR tc.branch = ANY(input_coverage_branches::VARCHAR[]))
+          AND (input_coverage_app_env_ids IS NULL OR tc.app_env_id = ANY(input_coverage_app_env_ids::VARCHAR[]))
+          AND (input_test_project_ids IS NULL OR td.test_project_id = ANY(input_test_project_ids::VARCHAR[]))
+          AND (input_test_task_ids IS NULL OR tc.test_task_id = ANY(input_test_task_ids::VARCHAR[]))
+          AND (input_coverage_period_from IS NULL OR tc.created_at_day >= input_coverage_period_from)
+        GROUP BY tc.group_id, tc.test_project_id, tc.test_definition_id
     )
     SELECT
-        COUNT(*) FILTER (WHERE passed > 0 AND failed = 0)::INT AS passed_count,
-        COUNT(*) FILTER (WHERE failed > 0)::INT                AS failed_count,
-        COUNT(*)::INT                                          AS total_count
-    FROM latest_launches;
+        it.group_id::VARCHAR,
+        it.test_project_id::VARCHAR,
+        it.test_definition_id::VARCHAR,
+        'IMPACTED'::VARCHAR AS impact_status,
+        it.impacted_methods::NUMERIC
+    FROM impacted_tests it
+    ;
 END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;

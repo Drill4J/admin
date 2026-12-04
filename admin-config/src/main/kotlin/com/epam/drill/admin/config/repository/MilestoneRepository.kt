@@ -24,6 +24,8 @@ interface MilestoneRepository {
     fun upsertMilestone(groupId: String, trackId: String, milestoneId: String)
     fun deleteApps(groupId: String, trackId: String, milestoneId: String)
     fun insertApps(groupId: String, trackId: String, milestoneId: String, apps: List<MilestoneAppInput>)
+    suspend fun exists(groupId: String, trackId: String, milestoneId: String): Boolean
+    suspend fun getPreviousMilestoneId(groupId: String, trackId: String, milestoneId: String): String?
 }
 
 data class MilestoneRow(

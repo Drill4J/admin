@@ -108,8 +108,14 @@ fun Route.getMilestoneOverallReport() {
 }
 
 fun Route.getMilestoneImpactReport() {
-    get<MilestoneImpactReport> { _ ->
-        val data: MilestoneReportView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+    get<MilestoneImpactReport> { params ->
+        val data = metricsService.getMilestoneImpactReport(
+            groupId             = params.parent.groupId,
+            trackId             = params.parent.trackId,
+            milestoneId         = params.parent.milestoneId,
+            baselineMilestoneId = params.baselineMilestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }

@@ -15,6 +15,7 @@
  */
 package com.epam.drill.admin.config.repository.impl
 
+import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.MilestoneAppInput
 import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneRow
@@ -23,6 +24,7 @@ import com.epam.drill.admin.config.table.MilestoneTable
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.deleteWhere
@@ -43,6 +45,47 @@ class MilestoneRepositoryImpl : MilestoneRepository {
                     createdAt = row[MilestoneTable.createdAt]
                 )
             }
+    }
+
+    override suspend fun exists(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): Boolean = ConfigDatabaseConfig.transaction {
+        !MilestoneTable.selectAll()
+            .where {
+                (MilestoneTable.groupId eq groupId) and
+                (MilestoneTable.trackId eq trackId) and
+                (MilestoneTable.milestoneId eq milestoneId)
+            }
+            .empty()
+    }
+
+    override suspend fun getPreviousMilestoneId(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): String? = ConfigDatabaseConfig.transaction {
+        val currentCreatedAt = MilestoneTable.selectAll()
+            .where {
+                (MilestoneTable.groupId eq groupId) and
+                (MilestoneTable.trackId eq trackId) and
+                (MilestoneTable.milestoneId eq milestoneId)
+            }
+            .firstOrNull()
+            ?.get(MilestoneTable.createdAt)
+        currentCreatedAt?.let {
+            MilestoneTable.selectAll()
+                .where {
+                    (MilestoneTable.groupId eq groupId) and
+                    (MilestoneTable.trackId eq trackId) and
+                    (MilestoneTable.createdAt less it)
+                }
+                .orderBy(MilestoneTable.createdAt, SortOrder.DESC)
+                .limit(1)
+                .firstOrNull()
+                ?.get(MilestoneTable.milestoneId)
+        }
     }
 
     override fun getTrackAppIds(groupId: String, trackId: String): Set<String> {

@@ -97,4 +97,25 @@ class QualityGateTargetRepositoryImpl : QualityGateTargetRepository {
                 )
             }
     }
+
+    override suspend fun getImpactTargets(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): ImpactQualityGateTargets? = ConfigDatabaseConfig.transaction {
+        MilestoneQualityGateTable.selectAll()
+            .where {
+                (MilestoneQualityGateTable.groupId eq groupId) and
+                (MilestoneQualityGateTable.trackId eq trackId) and
+                (MilestoneQualityGateTable.milestoneId eq milestoneId)
+            }
+            .firstOrNull()
+            ?.let { row ->
+                ImpactQualityGateTargets(
+                    coverageTargetPercentage = row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble(),
+                    methodsCoverageTargetPercentage = row[MilestoneQualityGateTable.impactMethodsCoverageTarget]?.toDouble(),
+                    passedTestsTargetPercentage = row[MilestoneQualityGateTable.impactPassedTestsTarget]?.toDouble(),
+                )
+            }
+    }
 }

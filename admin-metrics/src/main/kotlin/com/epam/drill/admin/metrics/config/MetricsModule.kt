@@ -15,6 +15,7 @@
  */
 package com.epam.drill.admin.metrics.config
 
+import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.QualityGateTargetRepository
 import com.epam.drill.admin.metrics.job.DeleteMetricsDataJob
 import com.epam.drill.admin.metrics.job.MetricsDataRetentionPolicyJob
@@ -58,6 +59,7 @@ val metricsDIModule
             ReleaseTrackMetricsServiceImpl(
                 metricsRepository = instance(),
                 qualityGateTargetRepository = instance<QualityGateTargetRepository>(),
+                milestoneRepository = instance<MilestoneRepository>(),
             )
         }
         bind<MetricsDataRetentionPolicyJob>() with singleton {
