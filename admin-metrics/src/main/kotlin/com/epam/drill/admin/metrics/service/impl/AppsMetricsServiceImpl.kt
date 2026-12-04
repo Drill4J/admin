@@ -23,35 +23,30 @@ import com.epam.drill.admin.etl.service.EtlService
 import com.epam.drill.admin.metrics.config.MetricsConfig
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig.transaction
 import com.epam.drill.admin.metrics.config.MetricsServiceUiLinksConfig
-import com.epam.drill.admin.metrics.models.BaselineBuild
-import com.epam.drill.admin.metrics.models.Build
 import com.epam.drill.admin.metrics.models.BuildSortField
 import com.epam.drill.admin.metrics.models.CoverageCriteria
 import com.epam.drill.admin.metrics.models.MethodCriteria
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.service.AppsMetricsService
 import com.epam.drill.admin.metrics.util.packageNameFromClassName
 import com.epam.drill.admin.metrics.util.simpleClassName
-import com.epam.drill.admin.metrics.service.MetricsService
 import com.epam.drill.admin.metrics.views.*
 import kotlinx.datetime.toKotlinLocalDateTime
 import kotlinx.serialization.json.JsonElement
-import mu.KotlinLogging
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.LocalDateTime
 
-class MetricsServiceImpl(
+class AppsMetricsServiceImpl(
     private val metricsRepository: MetricsRepository,
     private val metricsServiceUiLinksConfig: MetricsServiceUiLinksConfig,
     private val metricsConfig: MetricsConfig,
     private val etlService: EtlService,
-) : MetricsService {
-
-    private val logger = KotlinLogging.logger {}
+) : AppsMetricsService {
 
     override suspend fun getGroups(): List<String> = transaction {
         metricsRepository.getGroups()
@@ -80,7 +75,7 @@ class MetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<BuildView> {
-        return pagedListOf(page, pageSize) { offset, limit ->
+        return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
             metricsRepository.getBuilds(
                 groupId, appId,
                 branches, envIds,
@@ -176,7 +171,15 @@ class MetricsServiceImpl(
         testProjectIds: List<String>,
         testResults: List<String>
     ): CoverageUnitSummaryView = transaction {
-        getBuildCoverageUnitSummary(buildId, baselineBuildId, envIds, branches, testResults, testProjectIds, CoverageUnit.PROBES)
+        getBuildCoverageUnitSummary(
+            buildId,
+            baselineBuildId,
+            envIds,
+            branches,
+            testResults,
+            testProjectIds,
+            CoverageUnit.PROBES
+        )
     }
 
     override suspend fun getBuildCoverageByMethods(
@@ -187,7 +190,15 @@ class MetricsServiceImpl(
         testProjectIds: List<String>,
         testResults: List<String>
     ): CoverageUnitSummaryView = transaction {
-        getBuildCoverageUnitSummary(buildId, baselineBuildId, envIds, branches, testResults, testProjectIds, CoverageUnit.METHODS)
+        getBuildCoverageUnitSummary(
+            buildId,
+            baselineBuildId,
+            envIds,
+            branches,
+            testResults,
+            testProjectIds,
+            CoverageUnit.METHODS
+        )
     }
 
     private suspend fun getBuildCoverageUnitSummary(
@@ -354,41 +365,6 @@ class MetricsServiceImpl(
         )
     }
 
-    override suspend fun getGroupTestSessions(
-        groupId: String,
-        testProjectIds: List<String>,
-        testTaskIds: List<String>,
-        createdBys: List<String>,
-        results: List<String>,
-        sortBy: String?,
-        sortOrder: SortOrder?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<TestSessionView> = transaction {
-        val validatedSortBy = validateTestSessionSortBy(sortBy)
-        pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getGroupTestSessions(
-                groupId = groupId,
-                testTaskIds = testTaskIds,
-                createdBys = createdBys,
-                results = results,
-                testProjectIds = testProjectIds,
-                sortBy = validatedSortBy,
-                sortOrder = sortOrder,
-                offset = offset,
-                limit = limit,
-            ).map(::mapToTestSessionView)
-        } withTotal {
-            metricsRepository.getGroupTestSessionsCount(
-                groupId = groupId,
-                testTaskIds = testTaskIds,
-                createdBys = createdBys,
-                results = results,
-                testProjectIds = testProjectIds,
-            )
-        }
-    }
-
     override suspend fun getBuildTestSessions(
         groupId: String,
         buildId: String,
@@ -425,377 +401,6 @@ class MetricsServiceImpl(
                 testProjectIds = testProjectIds,
             )
         }
-    }
-
-    override suspend fun getTestSessionFilterOptions(
-        groupId: String,
-        buildId: String?,
-        field: String,
-        query: String?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<String> = transaction {
-        val validatedField = validateTestSessionFilterField(field)
-        pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getTestSessionFilterValues(groupId, buildId, validatedField, query, offset, limit)
-        }) {
-            metricsRepository.getTestSessionFilterValuesCount(groupId, buildId, validatedField, query)
-        }
-    }
-
-    override suspend fun getTestSessionDetail(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-    ): TestSessionDetailView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val row = metricsRepository.getTestSessionDetail(groupId, testSessionId, buildId)
-            ?: throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        mapToTestSessionDetailView(row)
-    }
-
-    override suspend fun getTestSessionBuilds(
-        groupId: String,
-        testSessionId: String,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<TestSessionBuildView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestSessionBuilds(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                offset = offset,
-                limit = limit,
-            ).map { row ->
-                TestSessionBuildView(
-                    appId = row["app_id"] as String,
-                    buildId = row["build_id"] as String,
-                    buildVersion = row["build_version"] as? String,
-                    branch = row["branch"] as? String,
-                    coveredProbes = (row["covered_probes"] as? Number)?.toInt() ?: 0,
-                    totalProbes = (row["total_probes"] as? Number)?.toInt() ?: 0,
-                    coveredMethods = (row["covered_methods"] as? Number)?.toInt() ?: 0,
-                    totalMethods = (row["total_methods"] as? Number)?.toInt() ?: 0,
-                )
-            }
-        } withTotal {
-            metricsRepository.getTestSessionBuildsCount(groupId, testSessionId)
-        }
-    }
-
-    override suspend fun getTestSessionCoverageSummary(
-        groupId: String,
-        testSessionId: String,
-        buildId: String,
-        testDefinitionId: String?,
-    ): TestSessionCoverageSummaryView {
-        return transaction {
-            validateTestSessionBuild(groupId, testSessionId, buildId)
-            val row = if (testDefinitionId.isNullOrBlank()) {
-                metricsRepository.getTestSessionCoverageSummary(buildId, testSessionId)
-            } else {
-                metricsRepository.getTestDefinitionCoverageSummary(buildId, testSessionId, testDefinitionId)
-            }
-            mapToTestSessionCoverageSummaryView(row)
-        }
-    }
-
-    override suspend fun getTestSessionDefinitions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        query: String?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<TestDefinitionView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val searchQuery = query?.takeIf { it.isNotBlank() }
-        pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestSessionDefinitions(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                query = searchQuery,
-                offset = offset,
-                limit = limit,
-            ).map { row ->
-                TestDefinitionView(
-                    testDefinitionId = row["test_definition_id"] as String,
-                    testName = row["test_name"] as? String,
-                    testPath = row["test_path"] as? String,
-                    testRunner = row["test_runner"] as? String,
-                    testResult = row["test_result"] as String,
-                    testLaunches = (row["test_launches"] as? Number)?.toInt() ?: 0,
-                    testProjectId = row["test_project_id"] as? String,
-                )
-            }
-        } withTotal {
-            metricsRepository.getTestSessionDefinitionsCount(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                query = searchQuery,
-            )
-        }
-    }
-
-    override suspend fun getTestLaunches(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        path: String?,
-        testNames: List<String>,
-        testResults: List<String>,
-        testTags: List<String>,
-        sortBy: String?,
-        sortOrder: SortOrder?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<TestLaunchView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val validatedSortBy = validateTestLaunchSortBy(sortBy)
-        pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestLaunches(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                path = path,
-                testNames = testNames,
-                testResults = testResults,
-                testTags = testTags,
-                sortBy = validatedSortBy,
-                sortOrder = sortOrder,
-                offset = offset,
-                limit = limit,
-            ).map { row -> mapToTestLaunchView(row) }
-        } withTotal {
-            metricsRepository.getTestLaunchesCount(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                path = path,
-                testNames = testNames,
-                testResults = testResults,
-                testTags = testTags,
-            )
-        }
-    }
-
-    override suspend fun getTestLaunchFilterOptions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        path: String?,
-    ): TestLaunchFilterOptionsView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val options = metricsRepository.getTestLaunchFilterOptions(
-            groupId = groupId,
-            testSessionId = testSessionId,
-            buildId = buildId,
-            path = path,
-        )
-        TestLaunchFilterOptionsView(
-            testNames = options.getValue("testNames"),
-            testTags = options.getValue("testTags"),
-            testResults = options.getValue("testResults"),
-        )
-    }
-
-    override suspend fun getTestLaunchPage(
-        groupId: String,
-        testSessionId: String,
-        testDefinitionId: String,
-        buildId: String?,
-        path: String?,
-        testNames: List<String>,
-        testResults: List<String>,
-        testTags: List<String>,
-        sortBy: String?,
-        sortOrder: SortOrder?,
-        pageSize: Int?
-    ): TablePageView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        if (testDefinitionId.isBlank()) {
-            throw IllegalArgumentException("testDefinitionId is required")
-        }
-        val validatedSortBy = validateTestLaunchSortBy(sortBy)
-        val rowNumber = metricsRepository.getTestLaunchRowNumber(
-            groupId = groupId,
-            testSessionId = testSessionId,
-            buildId = buildId,
-            path = path,
-            testNames = testNames,
-            testResults = testResults,
-            testTags = testTags,
-            sortBy = validatedSortBy,
-            sortOrder = sortOrder,
-            testLaunchId = testDefinitionId,
-        ) ?: throw ResourceNotFoundException("Test $testDefinitionId was not found")
-        TablePageView(page = pageFromRowNumber(rowNumber, pageSize))
-    }
-
-    override suspend fun getTestFileLaunches(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        testPaths: List<String>,
-        results: List<String>,
-        sortBy: String?,
-        sortOrder: SortOrder?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<TestFileLaunchView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val validatedSortBy = validateTestFileLaunchSortBy(sortBy)
-        pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestFileLaunches(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                testPaths = testPaths,
-                results = results,
-                sortBy = validatedSortBy,
-                sortOrder = sortOrder,
-                offset = offset,
-                limit = limit,
-            ).map { row -> mapToTestFileLaunchView(row) }
-        } withTotal {
-            metricsRepository.getTestFileLaunchesCount(
-                groupId = groupId,
-                testSessionId = testSessionId,
-                buildId = buildId,
-                testPaths = testPaths,
-                results = results,
-            )
-        }
-    }
-
-    override suspend fun getTestFileLaunchFilterOptions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-    ): TestFileLaunchFilterOptionsView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        val options = metricsRepository.getTestFileLaunchFilterOptions(
-            groupId = groupId,
-            testSessionId = testSessionId,
-            buildId = buildId,
-        )
-        TestFileLaunchFilterOptionsView(
-            testPaths = options.getValue("testPaths"),
-            results = options.getValue("results"),
-        )
-    }
-
-    override suspend fun getTestFileLaunchFilterValues(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        query: String?,
-        page: Int?,
-        pageSize: Int?,
-    ): PagedList<String> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getTestFileLaunchFilterValues(groupId, testSessionId, query, offset, limit)
-        }) {
-            metricsRepository.getTestFileLaunchFilterValuesCount(groupId, testSessionId, query)
-        }
-    }
-
-    override suspend fun getTestFileLaunchPage(
-        groupId: String,
-        testSessionId: String,
-        buildId: String?,
-        testPaths: List<String>,
-        results: List<String>,
-        sortBy: String?,
-        sortOrder: SortOrder?,
-        pageSize: Int?,
-        path: String,
-    ): TablePageView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
-            throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
-        }
-        buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
-                throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
-            }
-        }
-        if (path.isBlank()) {
-            throw IllegalArgumentException("path is required")
-        }
-        val validatedSortBy = validateTestFileLaunchSortBy(sortBy)
-        val rowNumber = metricsRepository.getTestFileLaunchRowNumber(
-            groupId = groupId,
-            testSessionId = testSessionId,
-            buildId = buildId,
-            testPaths = testPaths,
-            results = results,
-            sortBy = validatedSortBy,
-            sortOrder = sortOrder,
-            path = path,
-        ) ?: throw ResourceNotFoundException("Test file $path was not found")
-        TablePageView(page = pageFromRowNumber(rowNumber, pageSize))
     }
 
     override suspend fun getCoverageTreemap(
@@ -1027,12 +632,8 @@ class MetricsServiceImpl(
     override suspend fun getBuildChanges(
         groupId: String,
         appId: String,
-        instanceId: String?,
-        commitSha: String?,
-        buildVersion: String?,
-        baselineInstanceId: String?,
-        baselineCommitSha: String?,
-        baselineBuildVersion: String?,
+        buildId: String,
+        baselineBuildId: String,
         testResults: List<String>,
         envIds: List<String>,
         branches: List<String>,
@@ -1047,29 +648,18 @@ class MetricsServiceImpl(
         pageSize: Int?,
     ): PagedList<BuildChangeView> {
         val validatedSortBy = validateBuildChangeSortBy(sortBy)
-        val baselineBuildId = generateBuildId(
-            groupId,
-            appId,
-            baselineInstanceId,
-            baselineCommitSha,
-            baselineBuildVersion,
-            """
-                Provide at least one the following: baselineInstanceId, baselineCommitSha, baselineBuildVersion
-                """.trimIndent()
-        )
 
         if (!metricsRepository.buildExists(baselineBuildId)) {
             throw BuildNotFound("Baseline build info not found for $baselineBuildId")
         }
 
-        val buildId = generateBuildId(groupId, appId, instanceId, commitSha, buildVersion)
         if (!metricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
 
         val normalizedChangeTypes = changeTypes.map { it.trim().lowercase() }.filter { it.isNotBlank() }
 
-        return pagedListOf(page, pageSize) { offset, limit ->
+        return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
             metricsRepository.getBuildChanges(
                 buildId = buildId,
                 baselineBuildId = baselineBuildId,
@@ -1107,12 +697,9 @@ class MetricsServiceImpl(
     }
 
     override suspend fun getCoverage(
-        buildId: String?,
-        groupId: String?,
-        appId: String?,
-        instanceId: String?,
-        commitSha: String?,
-        buildVersion: String?,
+        groupId: String,
+        appId: String,
+        buildId: String,
         testTags: List<String>,
         testResults: List<String>,
         envIds: List<String>,
@@ -1125,12 +712,11 @@ class MetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
         testSessionId: String?,
-        testDefinitionId: String?,
+        testDefinitionId: String?
     ): PagedList<MethodView> {
-        val resolvedBuildId = buildId?.takeIf { it.isNotBlank() }
-            ?: generateBuildId(groupId!!, appId!!, instanceId, commitSha, buildVersion)
-        if (!metricsRepository.buildExists(resolvedBuildId)) {
-            throw BuildNotFound("Build info not found for $resolvedBuildId")
+
+        if (!metricsRepository.buildExists(buildId)) {
+            throw BuildNotFound("Build info not found for $buildId")
         }
         val packageFilter = packageNamePattern?.takeIf { it.isNotBlank() }
         val classFilter = classNamePattern?.takeIf { it.isNotBlank() }
@@ -1148,14 +734,14 @@ class MetricsServiceImpl(
                 testDefinitionId != null -> {
                     val resolvedTestSessionId = testSessionId
                         ?: throw IllegalArgumentException("testSessionId is required when testDefinitionId is specified")
-                    validateTestSessionBuildForCoverage(resolvedTestSessionId, resolvedBuildId)
+                    validateTestSessionBuildForCoverage(resolvedTestSessionId, buildId)
 
                     return@transaction pagedListOf(
                         page = page ?: 1,
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
                         metricsRepository.getMethodsWithCoverageByTestDefinition(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             testSessionId = resolvedTestSessionId,
                             testDefinitionId = testDefinitionId,
                             packageNamePattern = methodCriteria.packageNamePattern,
@@ -1168,7 +754,7 @@ class MetricsServiceImpl(
                         ).map(::mapToMethodView)
                     } withTotal {
                         metricsRepository.getMethodsWithCoverageByTestDefinitionCount(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             testSessionId = resolvedTestSessionId,
                             testDefinitionId = testDefinitionId,
                             packageNamePattern = methodCriteria.packageNamePattern,
@@ -1177,15 +763,16 @@ class MetricsServiceImpl(
                         )
                     }
                 }
+
                 testSessionId != null -> {
-                    validateTestSessionBuildForCoverage(testSessionId, resolvedBuildId)
+                    validateTestSessionBuildForCoverage(testSessionId, buildId)
 
                     return@transaction pagedListOf(
                         page = page ?: 1,
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
                         metricsRepository.getMethodsWithCoverageByTestSession(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             testSessionId = testSessionId,
                             testTags = testTags,
                             packageNamePattern = methodCriteria.packageNamePattern,
@@ -1198,7 +785,7 @@ class MetricsServiceImpl(
                         ).map(::mapToMethodView)
                     } withTotal {
                         metricsRepository.getMethodsWithCoverageByTestSessionCount(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             testSessionId = testSessionId,
                             testTags = testTags,
                             packageNamePattern = methodCriteria.packageNamePattern,
@@ -1207,6 +794,7 @@ class MetricsServiceImpl(
                         )
                     }
                 }
+
                 else -> {
                     val sortingFieldMapping = mapOf(
                         "coverageRatio" to "isolated_probes_coverage_ratio",
@@ -1220,7 +808,7 @@ class MetricsServiceImpl(
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
                         metricsRepository.getMethodsWithCoverage(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             coverageAppEnvIds = envIds,
                             coverageBranches = branches,
                             coverageTestResults = testResults,
@@ -1234,7 +822,7 @@ class MetricsServiceImpl(
                         ).map(::mapToMethodView)
                     } withTotal {
                         metricsRepository.getMethodsCount(
-                            buildId = resolvedBuildId,
+                            buildId = buildId,
                             packageNamePattern = packageFilter,
                             classNamePattern = classFilter,
                         )
@@ -1326,6 +914,7 @@ class MetricsServiceImpl(
                     )
                 }
             }
+
             testSessionId != null -> {
                 validateTestSessionBuildForCoverage(testSessionId, buildId)
 
@@ -1354,6 +943,7 @@ class MetricsServiceImpl(
                     )
                 }
             }
+
             else -> {
                 return@transaction pagedListOf(
                     page = page ?: 1,
@@ -1386,8 +976,8 @@ class MetricsServiceImpl(
     }
 
     override suspend fun getImpactedTests(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         testCriteria: TestCriteria,
         methodCriteria: MethodCriteria,
         coverageCriteria: CoverageCriteria,
@@ -1395,19 +985,13 @@ class MetricsServiceImpl(
         sortBy: String?,
         sortOrder: SortOrder?,
         page: Int?,
-        pageSize: Int?,
+        pageSize: Int?
     ): PagedList<TestView> {
-        val targetBuildId = build.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Target build info not found for ${build.id}")
-
-        val baselineBuildId = baselineBuild.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Baseline build info not found for ${baselineBuild.id}")
-
         val mappedSortBy = validateImpactedTestsSortBy(sortBy)
 
-        return pagedListOf(page, pageSize) { offset, limit ->
+        return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
             metricsRepository.getImpactedTests(
-                targetBuildId = targetBuildId,
+                targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
                 testTaskId = testCriteria.testTaskId,
@@ -1448,7 +1032,7 @@ class MetricsServiceImpl(
             }
         } withTotal {
             metricsRepository.getImpactedTestsCount(
-                targetBuildId = targetBuildId,
+                targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
                 testTaskId = testCriteria.testTaskId,
@@ -1472,18 +1056,13 @@ class MetricsServiceImpl(
     }
 
     override suspend fun getImpactedTestsFilterOptions(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         methodCriteria: MethodCriteria,
-        coverageCriteria: CoverageCriteria,
+        coverageCriteria: CoverageCriteria
     ): ImpactedTestsFilterOptionsView = transaction {
-        val targetBuildId = build.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Target build info not found for ${build.id}")
-        val baselineBuildId = baselineBuild.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Baseline build info not found for ${baselineBuild.id}")
-
         val options = metricsRepository.getImpactedTestsFilterOptions(
-            targetBuildId = targetBuildId,
+            targetBuildId = buildId,
             baselineBuildId = baselineBuildId,
             packageNamePattern = methodCriteria.packageNamePattern,
             methodSignaturePattern = methodCriteria.signaturePattern,
@@ -1502,27 +1081,21 @@ class MetricsServiceImpl(
     }
 
     override suspend fun getImpactedMethods(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         testCriteria: TestCriteria,
         methodCriteria: MethodCriteria,
         coverageCriteria: CoverageCriteria,
         sortBy: String?,
         sortOrder: SortOrder?,
         page: Int?,
-        pageSize: Int?,
+        pageSize: Int?
     ): PagedList<MethodView> {
-        val targetBuildId = build.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Target build info not found for ${build.id}")
-
-        val baselineBuildId = baselineBuild.id.takeIf { metricsRepository.buildExists(it) }
-            ?: throw BuildNotFound("Baseline build info not found for ${baselineBuild.id}")
-
         val mappedSortBy = validateImpactedMethodsSortBy(sortBy)
 
-        return pagedListOf(page, pageSize) { offset, limit ->
+        return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
             metricsRepository.getImpactedMethods(
-                targetBuildId = targetBuildId,
+                targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
                 testTaskId = testCriteria.testTaskId,
@@ -1581,6 +1154,7 @@ class MetricsServiceImpl(
                 isolatedCovered = (row["isolated_covered_probes"] as? Number)?.toInt() ?: 0,
                 aggregatedCovered = (row["aggregated_covered_probes"] as? Number)?.toInt() ?: 0,
             )
+
             CoverageUnit.METHODS -> coverageUnitSlices(
                 total = (row["total_methods"] as? Number)?.toInt() ?: 0,
                 isolatedCovered = (row["isolated_tested_methods"] as? Number)?.toInt() ?: 0,
@@ -1711,32 +1285,6 @@ class MetricsServiceImpl(
         impactedTests = (resultSet["impacted_tests"] as Number?)?.toInt(),
     )
 
-    private fun mapToTestSessionCoverageSummaryView(row: Map<String, Any?>?): TestSessionCoverageSummaryView {
-        val coveredProbes = (row?.get("covered_probes") as? Number)?.toInt() ?: 0
-        val missedProbes = (row?.get("missed_probes") as? Number)?.toInt() ?: 0
-        val testedMethods = (row?.get("tested_methods") as? Number)?.toInt() ?: 0
-        val missedMethods = (row?.get("missed_methods") as? Number)?.toInt() ?: 0
-        return TestSessionCoverageSummaryView(
-            probes = CoverageUnitSummaryView(
-                slices = listOf(
-                    CoverageUnitSliceView(metric = "covered", value = coveredProbes),
-                    CoverageUnitSliceView(metric = "missed", value = missedProbes),
-                ),
-            ),
-            methods = CoverageUnitSummaryView(
-                slices = listOf(
-                    CoverageUnitSliceView(metric = "covered", value = testedMethods),
-                    CoverageUnitSliceView(metric = "missed", value = missedMethods),
-                ),
-            ),
-        )
-    }
-
-    private fun pageFromRowNumber(rowNumber: Long, pageSize: Int?): Int {
-        val size = pageSize?.takeIf { it > 0 } ?: metricsConfig.pageSize
-        return ((rowNumber - 1) / size).toInt() + 1
-    }
-
     private suspend fun pagedStringList(
         page: Int?,
         pageSize: Int?,
@@ -1746,16 +1294,6 @@ class MetricsServiceImpl(
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
             getItems(offset, limit)
         } withTotal { getTotal() }
-
-    private fun validateTestSessionFilterField(field: String): String {
-        val normalized = field.trim()
-        if (normalized.isBlank() || normalized !in TEST_SESSION_FILTER_FIELDS) {
-            throw IllegalArgumentException(
-                "Invalid field '$field'. Allowed values: ${TEST_SESSION_FILTER_FIELDS.joinToString(", ")}"
-            )
-        }
-        return normalized
-    }
 
     private fun validateBuildChangeSortBy(sortBy: String?): String? = sortBy?.let { requestedSortBy ->
         val normalized = requestedSortBy.trim()
@@ -1793,76 +1331,6 @@ class MetricsServiceImpl(
             )
     }
 
-    private fun validateTestFileLaunchSortBy(sortBy: String?): String? = sortBy?.let { requestedSortBy ->
-        val normalized = requestedSortBy.trim()
-        if (normalized.isBlank() || normalized !in TEST_FILE_LAUNCH_SORT_FIELDS) {
-            throw IllegalArgumentException(
-                "Invalid sortBy '$requestedSortBy'. Allowed values: ${TEST_FILE_LAUNCH_SORT_FIELDS.joinToString(", ")}"
-            )
-        }
-        normalized
-    }
-
-    private fun validateTestLaunchSortBy(sortBy: String?): String? = sortBy?.let { requestedSortBy ->
-        val normalized = requestedSortBy.trim()
-        if (normalized.isBlank() || normalized !in TEST_LAUNCH_SORT_FIELDS) {
-            throw IllegalArgumentException(
-                "Invalid sortBy '$requestedSortBy'. Allowed values: ${TEST_LAUNCH_SORT_FIELDS.joinToString(", ")}"
-            )
-        }
-        normalized
-    }
-
-    private fun mapToTestSessionView(row: Map<String, Any?>): TestSessionView = TestSessionView(
-        testSessionId = row["test_session_id"] as String,
-        groupId = row["group_id"] as String,
-        appId = row["app_id"] as? String,
-        buildId = row["build_id"] as? String,
-        testTaskId = row["test_task_id"] as String?,
-        testProjectId = row["test_project_id"] as? String,
-        sessionStartedAt = (row["session_started_at"] as LocalDateTime?)?.toKotlinLocalDateTime(),
-        createdBy = row["created_by"] as String?,
-        testDefinitions = (row["test_definitions"] as? Number)?.toInt() ?: 0,
-        testLaunches = (row["test_launches"] as? Number)?.toInt() ?: 0,
-        result = row["result"] as String,
-        testDuration = (row["test_duration"] as? Number)?.toLong() ?: 0L,
-        testDurationFormatted = row["test_duration_formatted"] as String,
-        failed = (row["failed"] as? Number)?.toInt() ?: 0,
-        passed = (row["passed"] as? Number)?.toInt() ?: 0,
-        skipped = (row["skipped"] as? Number)?.toInt() ?: 0,
-        smartSkipped = (row["smart_skipped"] as? Number)?.toInt() ?: 0,
-        success = (row["success"] as? Number)?.toInt() ?: 0,
-        successRate = (row["success_rate"] as? Number)?.toDouble() ?: 0.0,
-        timeSaved = (row["time_saved"] as? Number)?.toLong() ?: 0L,
-        timeSavedFormatted = row["time_saved_formatted"] as String,
-    )
-
-    private fun mapToTestSessionDetailView(row: Map<String, Any?>): TestSessionDetailView = TestSessionDetailView(
-        testSessionId = row["test_session_id"] as String,
-        groupId = row["group_id"] as String,
-        appId = row["app_id"] as String,
-        buildId = row["build_id"] as String,
-        buildVersion = row["build_version"] as? String,
-        branch = row["branch"] as? String,
-        testTaskId = row["test_task_id"] as String?,
-        testProjectId = row["test_project_id"] as? String,
-        sessionStartedAt = (row["session_started_at"] as LocalDateTime?)?.toKotlinLocalDateTime(),
-        createdBy = row["created_by"] as String?,
-        testDefinitions = (row["test_definitions"] as? Number)?.toInt() ?: 0,
-        testLaunches = (row["test_launches"] as? Number)?.toInt() ?: 0,
-        result = row["result"] as String,
-        testDuration = (row["test_duration"] as? Number)?.toLong() ?: 0L,
-        testDurationFormatted = row["test_duration_formatted"] as String,
-        failed = (row["failed"] as? Number)?.toInt() ?: 0,
-        passed = (row["passed"] as? Number)?.toInt() ?: 0,
-        skipped = (row["skipped"] as? Number)?.toInt() ?: 0,
-        smartSkipped = (row["smart_skipped"] as? Number)?.toInt() ?: 0,
-        success = (row["success"] as? Number)?.toInt() ?: 0,
-        successRate = (row["success_rate"] as? Number)?.toDouble() ?: 0.0,
-        timeSaved = (row["time_saved"] as? Number)?.toLong() ?: 0L,
-        timeSavedFormatted = row["time_saved_formatted"] as String,
-    )
-
     private suspend fun validateTestSessionBuild(groupId: String, testSessionId: String, buildId: String) {
         if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
@@ -1880,33 +1348,6 @@ class MetricsServiceImpl(
         validateTestSessionBuild(groupId, testSessionId, buildId)
     }
 
-    private fun mapToTestLaunchView(row: Map<String, Any?>): TestLaunchView = TestLaunchView(
-        testDefinitionId = row["test_definition_id"] as String,
-        testName = row["test_name"] as? String,
-        testPath = row["test_path"] as? String,
-        testRunner = row["test_runner"] as? String,
-        testTags = (row["test_tags"] as? List<String>) ?: emptyList(),
-        testLaunches = (row["test_launches"] as? Number)?.toInt() ?: 0,
-        testDuration = (row["test_duration"] as? Number)?.toLong() ?: 0L,
-        testDurationFormatted = row["test_duration_formatted"] as String,
-        testResult = row["test_result"] as String,
-    )
-
-    private fun mapToTestFileLaunchView(row: Map<String, Any?>): TestFileLaunchView = TestFileLaunchView(
-        testPath = row["test_path"] as String,
-        testDefinitions = (row["test_definitions"] as? Number)?.toInt() ?: 0,
-        testLaunches = (row["test_launches"] as? Number)?.toInt() ?: 0,
-        result = row["result"] as String,
-        failed = (row["failed"] as? Number)?.toInt() ?: 0,
-        passed = (row["passed"] as? Number)?.toInt() ?: 0,
-        skipped = (row["skipped"] as? Number)?.toInt() ?: 0,
-        smartSkipped = (row["smart_skipped"] as? Number)?.toInt() ?: 0,
-        success = (row["success"] as? Number)?.toInt() ?: 0,
-        testDuration = (row["test_duration"] as? Number)?.toLong() ?: 0L,
-        testDurationFormatted = row["test_duration_formatted"] as String,
-        successRate = (row["success_rate"] as? Number)?.toDouble() ?: 0.0,
-    )
-
     // TODO good candidate to be moved to common functions (probably)
     private fun getUriString(baseUrl: String, path: String, queryParams: Map<String, String>): String {
         val uri = URI(baseUrl).resolve(path)
@@ -1922,25 +1363,6 @@ class MetricsServiceImpl(
         }
     }
 
-    /**
-     * Fetches paged list of items with optional freshness guarantee.
-     */
-    private suspend fun <T> pagedListOf(
-        page: Int?,
-        pageSize: Int?,
-        getItems: suspend (offset: Int, limit: Int) -> List<T>
-    ): PagedList<T> {
-        val page = page ?: 1
-        val pageSize = pageSize ?: metricsConfig.pageSize
-        val items = getItems((page - 1) * pageSize, pageSize)
-        return PagedList(
-            page, pageSize, items, when {
-                items.size < pageSize -> ((page - 1) * pageSize + items.size).toLong()
-                else -> null
-            }
-        )
-    }
-
     companion object {
         private const val DEFAULT_TREND_SIZE = 100
         private const val MAX_TREND_SIZE = 500
@@ -1952,18 +1374,6 @@ class MetricsServiceImpl(
             "signature",
         )
         private val TEST_SESSION_SORT_FIELDS = setOf("sessionStartedAt", "successRate")
-        private val TEST_SESSION_FILTER_FIELDS = setOf("testTaskIds", "createdBys", "results", "testProjectIds")
-        private val TEST_FILE_LAUNCH_SORT_FIELDS = setOf(
-            "testDefinitions",
-            "testLaunches",
-            "passed",
-            "failed",
-            "skipped",
-            "smartSkipped",
-            "testDuration",
-            "successRate",
-        )
-        private val TEST_LAUNCH_SORT_FIELDS = setOf("testLaunches", "testDuration")
         private val IMPACTED_TESTS_SORT_FIELDS = mapOf(
             "testPath" to "test_path",
             "testName" to "test_name",

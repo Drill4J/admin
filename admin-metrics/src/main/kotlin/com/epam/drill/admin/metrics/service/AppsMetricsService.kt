@@ -15,8 +15,6 @@
  */
 package com.epam.drill.admin.metrics.service
 
-import com.epam.drill.admin.metrics.models.BaselineBuild
-import com.epam.drill.admin.metrics.models.Build
 import com.epam.drill.admin.metrics.models.BuildSortField
 import com.epam.drill.admin.metrics.models.CoverageCriteria
 import com.epam.drill.admin.metrics.models.MethodCriteria
@@ -24,7 +22,7 @@ import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.metrics.views.*
 
-interface MetricsService {
+interface AppsMetricsService {
     suspend fun getGroups(): List<String>
 
     suspend fun getApplications(
@@ -118,18 +116,6 @@ interface MetricsService {
 
     suspend fun getBuildTestSessionStats(buildId: String): BuildTestSessionStatsView
 
-    suspend fun getGroupTestSessions(
-        groupId: String,
-        testProjectIds: List<String> = emptyList(),
-        testTaskIds: List<String> = emptyList(),
-        createdBys: List<String> = emptyList(),
-        results: List<String> = emptyList(),
-        sortBy: String? = null,
-        sortOrder: SortOrder? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<TestSessionView>
-
     suspend fun getBuildTestSessions(
         groupId: String,
         buildId: String,
@@ -142,118 +128,6 @@ interface MetricsService {
         page: Int? = null,
         pageSize: Int? = null,
     ): PagedList<TestSessionView>
-
-    suspend fun getTestSessionFilterOptions(
-        groupId: String,
-        buildId: String?,
-        field: String,
-        query: String? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<String>
-
-    suspend fun getTestSessionDetail(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-    ): TestSessionDetailView
-
-    suspend fun getTestSessionBuilds(
-        groupId: String,
-        testSessionId: String,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<TestSessionBuildView>
-
-    suspend fun getTestSessionCoverageSummary(
-        groupId: String,
-        testSessionId: String,
-        buildId: String,
-        testDefinitionId: String? = null,
-    ): TestSessionCoverageSummaryView
-
-    suspend fun getTestSessionDefinitions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        query: String? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<TestDefinitionView>
-
-    suspend fun getTestLaunches(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        path: String? = null,
-        testNames: List<String> = emptyList(),
-        testResults: List<String> = emptyList(),
-        testTags: List<String> = emptyList(),
-        sortBy: String? = null,
-        sortOrder: SortOrder? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<TestLaunchView>
-
-    suspend fun getTestLaunchFilterOptions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        path: String? = null,
-    ): TestLaunchFilterOptionsView
-
-    suspend fun getTestLaunchPage(
-        groupId: String,
-        testSessionId: String,
-        testDefinitionId: String,
-        buildId: String? = null,
-        path: String? = null,
-        testNames: List<String> = emptyList(),
-        testResults: List<String> = emptyList(),
-        testTags: List<String> = emptyList(),
-        sortBy: String? = null,
-        sortOrder: SortOrder? = null,
-        pageSize: Int? = null,
-    ): TablePageView
-
-    suspend fun getTestFileLaunches(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        testPaths: List<String> = emptyList(),
-        results: List<String> = emptyList(),
-        sortBy: String? = null,
-        sortOrder: SortOrder? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<TestFileLaunchView>
-
-    suspend fun getTestFileLaunchFilterOptions(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-    ): TestFileLaunchFilterOptionsView
-
-    suspend fun getTestFileLaunchFilterValues(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        query: String? = null,
-        page: Int? = null,
-        pageSize: Int? = null,
-    ): PagedList<String>
-
-    suspend fun getTestFileLaunchPage(
-        groupId: String,
-        testSessionId: String,
-        buildId: String? = null,
-        testPaths: List<String> = emptyList(),
-        results: List<String> = emptyList(),
-        sortBy: String? = null,
-        sortOrder: SortOrder? = null,
-        pageSize: Int? = null,
-        path: String,
-    ): TablePageView
 
     suspend fun getCoverageTreemap(
         buildId: String,
@@ -301,12 +175,8 @@ interface MetricsService {
     suspend fun getBuildChanges(
         groupId: String,
         appId: String,
-        instanceId: String?,
-        commitSha: String?,
-        buildVersion: String?,
-        baselineInstanceId: String?,
-        baselineCommitSha: String?,
-        baselineBuildVersion: String?,
+        buildId: String,
+        baselineBuildId: String,
         testResults: List<String> = emptyList(),
         envIds: List<String> = emptyList(),
         branches: List<String> = emptyList(),
@@ -322,12 +192,9 @@ interface MetricsService {
     ): PagedList<BuildChangeView>
 
     suspend fun getCoverage(
-        buildId: String? = null,
-        groupId: String? = null,
-        appId: String? = null,
-        instanceId: String? = null,
-        commitSha: String? = null,
-        buildVersion: String? = null,
+        groupId: String,
+        appId: String,
+        buildId: String,
         testTags: List<String> = emptyList(),
         testResults: List<String> = emptyList(),
         envIds: List<String> = emptyList(),
@@ -368,8 +235,8 @@ interface MetricsService {
     ): PagedList<ClassCoverageView>
 
     suspend fun getImpactedTests(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         testCriteria: TestCriteria = TestCriteria.NONE,
         methodCriteria: MethodCriteria = MethodCriteria.NONE,
         coverageCriteria: CoverageCriteria = CoverageCriteria.NONE,
@@ -381,15 +248,15 @@ interface MetricsService {
     ): PagedList<TestView>
 
     suspend fun getImpactedTestsFilterOptions(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         methodCriteria: MethodCriteria = MethodCriteria.NONE,
         coverageCriteria: CoverageCriteria = CoverageCriteria.NONE,
     ): ImpactedTestsFilterOptionsView
 
     suspend fun getImpactedMethods(
-        build: Build,
-        baselineBuild: BaselineBuild,
+        buildId: String,
+        baselineBuildId: String,
         testCriteria: TestCriteria = TestCriteria.NONE,
         methodCriteria: MethodCriteria = MethodCriteria.NONE,
         coverageCriteria: CoverageCriteria = CoverageCriteria.NONE,

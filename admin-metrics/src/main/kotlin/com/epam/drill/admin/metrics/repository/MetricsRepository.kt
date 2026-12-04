@@ -610,6 +610,18 @@ interface MetricsRepository {
     suspend fun deleteAllDailyDataCreatedBefore(groupId: String, timestamp: Instant)
     suspend fun deleteAllOrphanReferences(groupId: String, timestamp: Instant)
 
+    suspend fun getMilestoneCoverageData(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
+
+    suspend fun getMilestoneTestCounts(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
+
+    suspend fun getMilestoneChangeCoverageData(
+        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
+    ): Map<String, Any?>?
+
+    suspend fun getMilestoneImpactedTestCounts(
+        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
+    ): Map<String, Any?>?
+
     suspend fun deleteAllAppDataByAppId(groupId: String, appId: String)
     suspend fun deleteAllBuildDataByBuildId(groupId: String, appId: String, buildId: String)
     suspend fun deleteAllTestDataByTestSessionId(groupId: String, testProjectId: String?, testSessionId: String)

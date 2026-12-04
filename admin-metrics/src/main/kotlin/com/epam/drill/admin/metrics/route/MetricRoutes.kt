@@ -15,7 +15,6 @@
  */
 package com.epam.drill.admin.metrics.route
 
-import com.epam.drill.admin.common.config.AnySerializer
 import com.epam.drill.admin.metrics.models.BaselineBuild
 import com.epam.drill.admin.metrics.models.Build
 import com.epam.drill.admin.metrics.models.CoverageCriteria
@@ -25,15 +24,16 @@ import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.common.config.ApiResponse
 import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
+import com.epam.drill.admin.common.service.parseBuildId
 import com.epam.drill.admin.metrics.models.BuildSortField
-import com.epam.drill.admin.metrics.service.MetricsService
+import com.epam.drill.admin.metrics.service.AppsMetricsService
+import com.epam.drill.admin.metrics.service.TestMetricsService
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
 import com.epam.drill.admin.metrics.views.TestView
 import io.ktor.http.*
 import io.ktor.resources.*
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -43,7 +43,6 @@ import kotlinx.serialization.Serializable
 import mu.KotlinLogging
 import org.kodein.di.instance
 import org.kodein.di.ktor.closestDI
-import java.time.Instant
 
 private val logger = KotlinLogging.logger {}
 
@@ -550,55 +549,48 @@ class Metrics(
     )
 }
 
-@Serializable
-data class PagedDataWithFreshnessResponse(
-    @Serializable(with = AnySerializer::class) val data: Any?,
-    val paging: Paging,
-    val refreshedAt : Long?
-)
-
-fun Route.metricsRoutes() {
-    getGroups()
-    getApplications()
-    getAppBranches()
-    getAppEnvIds()
-    getAppTestTags()
-    getAppCoverageTrends()
-    getAppChangesTrends()
-    getTestSessions()
-    getBuildTestSessions()
-    getTestSessionFilterOptions()
-    getTestSessionById()
-    getTestSessionBuilds()
-    getTestSessionCoverageSummary()
-    getTestSessionDefinitions()
-    getTestLaunches()
-    getTestLaunchFilterOptions()
-    getTestLaunchPage()
-    getTestFileLaunches()
-    getTestFileLaunchFilterOptions()
-    getTestFileLaunchPage()
-    getBuilds()
-    getBuildById()
-    getBuildCoverageByProbes()
-    getBuildCoverageByMethods()
-    getBuildChangesSummary()
-    getSimilarBuilds()
-    getBuildTestSessionStats()
-    getBuildDiffReport()
-    getCoverageTreemap()
-    getChangesCoverageTreemap()
-    getBuildChanges()
-    getCoverage()
-    getCoverageByPackage()
-    getCoverageByClass()
-    postImpactedTests()
-    getImpactedMethods()
-    postImpactedMethods()
+fun Route.legacyMetricsRoutes() {
+    getLegacyGroups()
+    getLegacyApplications()
+    getLegacyAppBranches()
+    getLegacyAppEnvIds()
+    getLegacyAppTestTags()
+    getLegacyAppCoverageTrends()
+    getLegacyAppChangesTrends()
+    getLegacyTestSessions()
+    getLegacyBuildTestSessions()
+    getLegacyTestSessionFilterOptions()
+    getLegacyTestSessionById()
+    getLegacyTestSessionBuilds()
+    getLegacyTestSessionCoverageSummary()
+    getLegacyTestSessionDefinitions()
+    getLegacyTestLaunches()
+    getLegacyTestLaunchFilterOptions()
+    getLegacyTestLaunchPage()
+    getLegacyTestFileLaunches()
+    getLegacyTestFileLaunchFilterOptions()
+    getLegacyTestFileLaunchPage()
+    getLegacyBuilds()
+    getLegacyBuildById()
+    getLegacyBuildCoverageByProbes()
+    getLegacyBuildCoverageByMethods()
+    getLegacyBuildChangesSummary()
+    getLegacySimilarBuilds()
+    getLegacyBuildTestSessionStats()
+    getLegacyBuildDiffReport()
+    getLegacyCoverageTreemap()
+    getLegacyChangesCoverageTreemap()
+    getLegacyBuildChanges()
+    getLegacyCoverage()
+    getLegacyCoverageByPackage()
+    getLegacyCoverageByClass()
+    postLegacyImpactedTests()
+    getLegacyImpactedMethods()
+    postLegacyImpactedMethods()
 }
 
-fun Route.getGroups() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyGroups() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.Groups> {
         val data = metricsService.getGroups()
@@ -606,8 +598,8 @@ fun Route.getGroups() {
     }
 }
 
-fun Route.getApplications() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyApplications() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.Applications> { params ->
         val data = metricsService.getApplications(
@@ -617,8 +609,8 @@ fun Route.getApplications() {
     }
 }
 
-fun Route.getAppBranches() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyAppBranches() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.AppBranches> { params ->
         val data = metricsService.getAppBranches(
@@ -632,8 +624,8 @@ fun Route.getAppBranches() {
     }
 }
 
-fun Route.getAppEnvIds() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyAppEnvIds() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.AppEnvIds> { params ->
         val data = metricsService.getAppEnvIds(
@@ -647,8 +639,8 @@ fun Route.getAppEnvIds() {
     }
 }
 
-fun Route.getAppTestTags() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyAppTestTags() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.AppTestTags> { params ->
         val data = metricsService.getAppTestTags(
@@ -662,8 +654,8 @@ fun Route.getAppTestTags() {
     }
 }
 
-fun Route.getAppCoverageTrends() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyAppCoverageTrends() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.AppCoverageTrends> { params ->
         val data = metricsService.getAppCoverageTrends(
@@ -679,8 +671,8 @@ fun Route.getAppCoverageTrends() {
     }
 }
 
-fun Route.getAppChangesTrends() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyAppChangesTrends() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.AppChangesTrends> { params ->
         val data = metricsService.getAppChangesTrends(
@@ -697,8 +689,8 @@ fun Route.getAppChangesTrends() {
     }
 }
 
-fun Route.getTestSessions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessions() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessions> { params ->
         val data = metricsService.getGroupTestSessions(
@@ -722,8 +714,8 @@ fun Route.getTestSessions() {
     }
 }
 
-fun Route.getBuildTestSessions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildTestSessions() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.TestSessions> { params ->
         val data = metricsService.getBuildTestSessions(
@@ -748,8 +740,8 @@ fun Route.getBuildTestSessions() {
     }
 }
 
-fun Route.getTestSessionFilterOptions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessionFilterOptions() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionFilterOptions> { params ->
         val data = metricsService.getTestSessionFilterOptions(
@@ -764,8 +756,8 @@ fun Route.getTestSessionFilterOptions() {
     }
 }
 
-fun Route.getTestSessionById() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessionById() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById> { params ->
         val data = metricsService.getTestSessionDetail(
@@ -777,8 +769,8 @@ fun Route.getTestSessionById() {
     }
 }
 
-fun Route.getTestSessionBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessionBuilds() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.Builds> { params ->
         val data = metricsService.getTestSessionBuilds(
@@ -801,8 +793,8 @@ fun Route.getTestSessionBuilds() {
     }
 }
 
-fun Route.getTestSessionCoverageSummary() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessionCoverageSummary() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.CoverageSummary> { params ->
         val data = metricsService.getTestSessionCoverageSummary(
@@ -815,8 +807,8 @@ fun Route.getTestSessionCoverageSummary() {
     }
 }
 
-fun Route.getTestSessionDefinitions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestSessionDefinitions() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.Definitions> { params ->
         val data = metricsService.getTestSessionDefinitions(
@@ -841,8 +833,8 @@ fun Route.getTestSessionDefinitions() {
     }
 }
 
-fun Route.getTestLaunches() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestLaunches() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.Launches> { params ->
         val data = metricsService.getTestLaunches(
@@ -872,8 +864,8 @@ fun Route.getTestLaunches() {
     }
 }
 
-fun Route.getTestFileLaunches() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestFileLaunches() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.FileLaunches> { params ->
         val data = metricsService.getTestFileLaunches(
@@ -901,8 +893,8 @@ fun Route.getTestFileLaunches() {
     }
 }
 
-fun Route.getTestLaunchFilterOptions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestLaunchFilterOptions() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.Launches.FilterOptions> { params ->
         val launches = params.parent
@@ -917,8 +909,8 @@ fun Route.getTestLaunchFilterOptions() {
     }
 }
 
-fun Route.getTestLaunchPage() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestLaunchPage() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.Launches.Page> { params ->
         val launches = params.parent
@@ -940,8 +932,8 @@ fun Route.getTestLaunchPage() {
     }
 }
 
-fun Route.getTestFileLaunchFilterOptions() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestFileLaunchFilterOptions() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.FileLaunchFilterOptions> { params ->
         val session = params.parent
@@ -966,8 +958,8 @@ fun Route.getTestFileLaunchFilterOptions() {
     }
 }
 
-fun Route.getTestFileLaunchPage() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyTestFileLaunchPage() {
+    val metricsService by closestDI().instance<TestMetricsService>()
 
     get<Metrics.TestSessionById.FileLaunches.Page> { params ->
         val files = params.parent
@@ -987,8 +979,8 @@ fun Route.getTestFileLaunchPage() {
     }
 }
 
-fun Route.getBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuilds() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.Builds> { params ->
         val data = metricsService.getBuilds(
@@ -1013,8 +1005,8 @@ fun Route.getBuilds() {
     }
 }
 
-fun Route.getBuildById() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildById() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById> { params ->
         val data = metricsService.getBuildDetail(params.buildId)
@@ -1022,8 +1014,8 @@ fun Route.getBuildById() {
     }
 }
 
-fun Route.getBuildCoverageByProbes() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildCoverageByProbes() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.CoverageByProbes> { params ->
         val data = metricsService.getBuildCoverageByProbes(
@@ -1038,8 +1030,8 @@ fun Route.getBuildCoverageByProbes() {
     }
 }
 
-fun Route.getBuildCoverageByMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildCoverageByMethods() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.CoverageByMethods> { params ->
         val data = metricsService.getBuildCoverageByMethods(
@@ -1054,8 +1046,8 @@ fun Route.getBuildCoverageByMethods() {
     }
 }
 
-fun Route.getBuildChangesSummary() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildChangesSummary() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.ChangesSummary> { params ->
         val data = metricsService.getChangesSummary(
@@ -1066,8 +1058,8 @@ fun Route.getBuildChangesSummary() {
     }
 }
 
-fun Route.getSimilarBuilds() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacySimilarBuilds() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.SimilarBuilds> { params ->
         val data = metricsService.getSimilarBuilds(params.parent.buildId)
@@ -1075,8 +1067,8 @@ fun Route.getSimilarBuilds() {
     }
 }
 
-fun Route.getBuildTestSessionStats() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildTestSessionStats() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildById.TestSessionStats> { params ->
         val data = metricsService.getBuildTestSessionStats(params.parent.buildId)
@@ -1084,8 +1076,8 @@ fun Route.getBuildTestSessionStats() {
     }
 }
 
-fun Route.getCoverageTreemap() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyCoverageTreemap() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.CoverageTreemap> { params ->
         val treemap = metricsService.getCoverageTreemap(
@@ -1106,8 +1098,8 @@ fun Route.getCoverageTreemap() {
     }
 }
 
-fun Route.getChangesCoverageTreemap() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyChangesCoverageTreemap() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.ChangesCoverageTreemap> { params ->
         val treemap = metricsService.getChangesCoverageTreemap(
@@ -1128,8 +1120,8 @@ fun Route.getChangesCoverageTreemap() {
     }
 }
 
-fun Route.getBuildDiffReport() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildDiffReport() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildDiffReport> { params ->
         val report = metricsService.getBuildDiffReport(
@@ -1148,19 +1140,31 @@ fun Route.getBuildDiffReport() {
 }
 
 // TODO: discuss with team later — replaces main's getChanges() (/changes); see commented Metrics.Changes stub above.
-fun Route.getBuildChanges() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyBuildChanges() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.BuildChanges> { params ->
-        val data = metricsService.getBuildChanges(
+        val buildId = Build(
             groupId = params.groupId,
             appId = params.appId,
             instanceId = params.instanceId,
             commitSha = params.commitSha,
-            buildVersion = params.buildVersion,
+            buildVersion = params.buildVersion
+        ).id
+
+        val baselineBuildId = BaselineBuild(
+            groupId = params.groupId,
+            appId = params.appId,
             baselineInstanceId = params.baselineInstanceId,
             baselineCommitSha = params.baselineCommitSha,
-            baselineBuildVersion = params.baselineBuildVersion,
+            baselineBuildVersion = params.baselineBuildVersion
+        ).id
+
+        val data = metricsService.getBuildChanges(
+            groupId = params.groupId,
+            appId = params.appId,
+            buildId = buildId,
+            baselineBuildId = baselineBuildId,
             testResults = params.testResults,
             envIds = params.envIds,
             branches = params.branches,
@@ -1184,17 +1188,34 @@ fun Route.getBuildChanges() {
     }
 }
 
-fun Route.getCoverage() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyCoverage() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.Coverage> { params ->
-        val data = metricsService.getCoverage(
-            buildId = params.buildId,
-            groupId = params.groupId,
-            appId = params.appId,
+        val groupId = params.groupId
+            ?: parseBuildId(
+                params.buildId
+                    ?: throw IllegalArgumentException("buildId or groupId is required")
+            ).groupId
+
+        val appId = params.appId
+            ?: parseBuildId(
+                params.buildId
+                    ?: throw IllegalArgumentException("buildId or appId is required")
+            ).appId
+
+        val buildId = params.buildId ?: Build(
+            groupId = groupId,
+            appId = appId,
             instanceId = params.instanceId,
             commitSha = params.commitSha,
-            buildVersion = params.buildVersion,
+            buildVersion = params.buildVersion
+        ).id
+
+        val data = metricsService.getCoverage(
+            groupId = groupId,
+            appId = appId,
+            buildId = buildId,
             testTags = params.testTags,
             testResults = params.testResults,
             envIds = params.envIds,
@@ -1219,8 +1240,8 @@ fun Route.getCoverage() {
     }
 }
 
-fun Route.getCoverageByPackage() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyCoverageByPackage() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.CoverageByPackage> { params ->
         val data = metricsService.getCoverageByPackage(
@@ -1234,8 +1255,8 @@ fun Route.getCoverageByPackage() {
     }
 }
 
-fun Route.getCoverageByClass() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyCoverageByClass() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.CoverageByClass> { params ->
         val data = metricsService.getCoverageByClass(
@@ -1263,8 +1284,8 @@ fun Route.getCoverageByClass() {
     }
 }
 
-fun Route.postImpactedTests() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.postLegacyImpactedTests() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     post("metrics/impacted-tests") {
         val data = getImpactedTests(call.receive(), metricsService)
@@ -1279,23 +1300,24 @@ fun Route.postImpactedTests() {
 
     post("metrics/impacted-tests/filter-options") {
         val params = call.receive<Metrics.ImpactedTests>()
-        val targetBuild = Build(
-            params.groupId,
-            params.appId,
-            params.instanceId,
-            params.commitSha,
-            params.buildVersion
-        )
-        val baselineBuild = BaselineBuild(
-            params.groupId,
-            params.appId,
-            params.baselineInstanceId,
-            params.baselineCommitSha,
-            params.baselineBuildVersion
-        )
+        val buildId = Build(
+            groupId = params.groupId,
+            appId = params.appId,
+            instanceId = params.instanceId,
+            commitSha = params.commitSha,
+            buildVersion = params.buildVersion
+        ).id
+        val baselineBuildId = BaselineBuild(
+            groupId = params.groupId,
+            appId = params.appId,
+            baselineInstanceId = params.baselineInstanceId,
+            baselineCommitSha = params.baselineCommitSha,
+            baselineBuildVersion = params.baselineBuildVersion
+        ).id
+
         val data = metricsService.getImpactedTestsFilterOptions(
-            build = targetBuild,
-            baselineBuild = baselineBuild,
+            buildId = buildId,
+            baselineBuildId = baselineBuildId,
             methodCriteria = MethodCriteria(
                 packageName = params.packageName ?: params.packageNamePattern,
                 className = params.className ?: params.classNamePattern,
@@ -1314,26 +1336,25 @@ fun Route.postImpactedTests() {
 
 private suspend fun getImpactedTests(
     params: Metrics.ImpactedTests,
-    service: MetricsService
+    service: AppsMetricsService
 ): PagedList<TestView> {
-
-    val targetBuild = Build(
+    val buildId = Build(
         params.groupId,
         params.appId,
         params.instanceId,
         params.commitSha,
         params.buildVersion
-    )
-    val baselineBuild = BaselineBuild(
+    ).id
+    val baselineBuildId = BaselineBuild(
         params.groupId,
         params.appId,
         params.baselineInstanceId,
         params.baselineCommitSha,
         params.baselineBuildVersion
-    )
+    ).id
     return service.getImpactedTests(
-        build = targetBuild,
-        baselineBuild = baselineBuild,
+        buildId = buildId,
+        baselineBuildId = baselineBuildId,
         testCriteria = TestCriteria(
             testTags = listOfNotNull(params.testTag),
             testPath = params.testPath,
@@ -1362,22 +1383,8 @@ private suspend fun getImpactedTests(
     )
 }
 
-private suspend fun ApplicationCall.respondPagedStrings(data: PagedList<String>) {
-    respond(
-        HttpStatusCode.OK,
-        PagedDataResponse(
-            data = data.items,
-            paging = Paging(
-                page = data.page,
-                pageSize = data.pageSize,
-                total = data.total,
-            ),
-        ),
-    )
-}
-
-fun Route.getImpactedMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.getLegacyImpactedMethods() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     get<Metrics.ImpactedMethods> { params ->
         val data = getImpactedMethods(params, metricsService)
@@ -1391,8 +1398,8 @@ fun Route.getImpactedMethods() {
     }
 }
 
-fun Route.postImpactedMethods() {
-    val metricsService by closestDI().instance<MetricsService>()
+fun Route.postLegacyImpactedMethods() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
 
     post("metrics/impacted-methods") {
         val data = getImpactedMethods(call.receive(), metricsService)
@@ -1408,25 +1415,25 @@ fun Route.postImpactedMethods() {
 
 private suspend fun getImpactedMethods(
     params: Metrics.ImpactedMethods,
-    metricsService: MetricsService
+    metricsService: AppsMetricsService
 ): PagedList<MethodView> {
-    val targetBuild = Build(
+    val buildId = Build(
         params.groupId,
         params.appId,
         params.instanceId,
         params.commitSha,
         params.buildVersion
-    )
-    val baselineBuild = BaselineBuild(
+    ).id
+    val baselineBuildId = BaselineBuild(
         params.groupId,
         params.appId,
         params.baselineInstanceId,
         params.baselineCommitSha,
         params.baselineBuildVersion
-    )
+    ).id
     return metricsService.getImpactedMethods(
-        build = targetBuild,
-        baselineBuild = baselineBuild,
+        buildId = buildId,
+        baselineBuildId = baselineBuildId,
         testCriteria = TestCriteria(
             testTags = listOfNotNull(params.testTag),
             testPath = params.testPath,
@@ -1449,5 +1456,3 @@ private suspend fun getImpactedMethods(
         pageSize = params.pageSize,
     )
 }
-
-private fun Long?.toInstant(): Instant? = this?.let { Instant.ofEpochMilli(it) }

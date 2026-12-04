@@ -95,36 +95,31 @@ class MethodIgnoreRulesRoute(
     class Id(val parent: MethodIgnoreRulesRoute, val id: Int)
 }
 
-fun Route.dataManagementRoutes() {
-    route("/data-management") {
-        deleteGroupData()
-        deleteAppData()
-        deleteBuildData()
-        deleteTestProjectData()
-        deleteTestSessionData()
-    }
-}
-
 /** Browse method ignore rules and raw-method hierarchy (USER + ADMIN). */
-fun Route.dataManagementReadRoutes() {
+fun Route.legacyDataManagementReadRoutes() {
     route("/data-management") {
-        getMethodIgnoreRules()
-        getExclusionRules()
-        getRawMethodTree()
-        getRawMethods()
+        legacyGetMethodIgnoreRules()
+        legacyGetExclusionRules()
+        legacyGetRawMethodTree()
+        legacyGetRawMethods()
     }
 }
 
 /** Create/delete/sync method ignore rules (ADMIN). */
-fun Route.dataManagementWriteRoutes() {
+fun Route.legacyDataManagementWriteRoutes() {
     route("/data-management") {
-        putExclusionRules()
-        postMethodIgnoreRules()
-        deleteMethodIgnoreRule()
+        legacyPutExclusionRules()
+        legacyPostMethodIgnoreRules()
+        legacyDeleteMethodIgnoreRule()
+        legacyDeleteGroupData()
+        legacyDeleteAppData()
+        legacyDeleteBuildData()
+        legacyDeleteTestProjectData()
+        legacyDeleteTestSessionData()
     }
 }
 
-fun Route.deleteGroupData() {
+fun Route.legacyDeleteGroupData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<Groups.Id> { params ->
@@ -136,7 +131,7 @@ fun Route.deleteGroupData() {
     }
 }
 
-fun Route.deleteAppData() {
+fun Route.legacyDeleteAppData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<Groups.Id.Apps.Id> { params ->
@@ -149,7 +144,7 @@ fun Route.deleteAppData() {
     }
 }
 
-fun Route.deleteBuildData() {
+fun Route.legacyDeleteBuildData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<Groups.Id.Apps.Id.Builds.Id> { params ->
@@ -163,7 +158,7 @@ fun Route.deleteBuildData() {
     }
 }
 
-fun Route.deleteTestProjectData() {
+fun Route.legacyDeleteTestProjectData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<Groups.Id.Tests.Id> { params ->
@@ -176,7 +171,7 @@ fun Route.deleteTestProjectData() {
     }
 }
 
-fun Route.deleteTestSessionData() {
+fun Route.legacyDeleteTestSessionData() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<Groups.Id.Tests.Id.Sessions.Id> { params ->
@@ -201,7 +196,7 @@ fun Route.deleteTestSessionData() {
 }
 
 @Deprecated("Use PUT /data-management/groups/{groupId}/apps/{appId}/exclusion-rules instead")
-fun Route.postMethodIgnoreRules() {
+fun Route.legacyPostMethodIgnoreRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     post<MethodIgnoreRulesRoute> {
@@ -210,7 +205,7 @@ fun Route.postMethodIgnoreRules() {
     }
 }
 
-fun Route.putExclusionRules() {
+fun Route.legacyPutExclusionRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     put<Groups.Id.Apps.Id.ExclusionRules> { params ->
@@ -222,7 +217,7 @@ fun Route.putExclusionRules() {
     }
 }
 
-fun Route.getExclusionRules() {
+fun Route.legacyGetExclusionRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     get<Groups.Id.Apps.Id.ExclusionRules> { params ->
@@ -236,7 +231,7 @@ fun Route.getExclusionRules() {
 }
 
 @Deprecated("Use GET /data-management/groups/{groupId}/apps/{appId}/exclusion-rules instead")
-fun Route.getMethodIgnoreRules() {
+fun Route.legacyGetMethodIgnoreRules() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     get<MethodIgnoreRulesRoute> { params ->
@@ -254,7 +249,7 @@ fun Route.getMethodIgnoreRules() {
 }
 
 @Deprecated("Use PUT /data-management/method-ignore-rules instead")
-fun Route.deleteMethodIgnoreRule() {
+fun Route.legacyDeleteMethodIgnoreRule() {
     val dataManagementService by closestDI().instance<DataManagementService>()
 
     delete<MethodIgnoreRulesRoute.Id> { params ->
@@ -265,7 +260,7 @@ fun Route.deleteMethodIgnoreRule() {
     }
 }
 
-fun Route.getRawMethodTree() {
+fun Route.legacyGetRawMethodTree() {
     val service by closestDI().instance<RawMethodBrowseService>()
 
     get<Groups.Id.Apps.Id.Builds.Id.RawMethods.Tree> { params ->
@@ -280,7 +275,7 @@ fun Route.getRawMethodTree() {
     }
 }
 
-fun Route.getRawMethods() {
+fun Route.legacyGetRawMethods() {
     val service by closestDI().instance<RawMethodBrowseService>()
 
     get<Groups.Id.Apps.Id.Builds.Id.RawMethods.Methods> { params ->

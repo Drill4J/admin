@@ -15,12 +15,18 @@
  */
 package com.epam.drill.admin.metrics.config
 
+import com.epam.drill.admin.config.repository.MilestoneRepository
+import com.epam.drill.admin.config.repository.QualityGateTargetRepository
 import com.epam.drill.admin.metrics.job.DeleteMetricsDataJob
 import com.epam.drill.admin.metrics.job.MetricsDataRetentionPolicyJob
 import com.epam.drill.admin.metrics.repository.MetricsRepository
 import com.epam.drill.admin.metrics.repository.impl.MetricsRepositoryImpl
-import com.epam.drill.admin.metrics.service.MetricsService
-import com.epam.drill.admin.metrics.service.impl.MetricsServiceImpl
+import com.epam.drill.admin.metrics.service.AppsMetricsService
+import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
+import com.epam.drill.admin.metrics.service.TestMetricsService
+import com.epam.drill.admin.metrics.service.impl.AppsMetricsServiceImpl
+import com.epam.drill.admin.metrics.service.impl.ReleaseTrackMetricsServiceImpl
+import com.epam.drill.admin.metrics.service.impl.TestMetricsServiceImpl
 import io.ktor.server.application.*
 import io.ktor.server.config.*
 import org.kodein.di.DI
@@ -33,13 +39,27 @@ val metricsDIModule
         bind<MetricsRepository>() with singleton {
             MetricsRepositoryImpl()
         }
-        bind<MetricsService>() with singleton {
+        bind<AppsMetricsService>() with singleton {
             val drillConfig: ApplicationConfig = instance<Application>().environment.config.config("drill")
-            MetricsServiceImpl(
+            AppsMetricsServiceImpl(
                 metricsRepository = instance(),
                 metricsServiceUiLinksConfig = MetricsServiceUiLinksConfig(drillConfig.config("metrics.ui")),
                 metricsConfig = MetricsConfig(drillConfig.config("metrics")),
                 etlService = instance(),
+            )
+        }
+        bind<TestMetricsService>() with singleton {
+            val drillConfig: ApplicationConfig = instance<Application>().environment.config.config("drill")
+            TestMetricsServiceImpl(
+                metricsRepository = instance(),
+                metricsConfig = MetricsConfig(drillConfig.config("metrics")),
+            )
+        }
+        bind<ReleaseTrackMetricsService>() with singleton {
+            ReleaseTrackMetricsServiceImpl(
+                metricsRepository = instance(),
+                qualityGateTargetRepository = instance<QualityGateTargetRepository>(),
+                milestoneRepository = instance<MilestoneRepository>(),
             )
         }
         bind<MetricsDataRetentionPolicyJob>() with singleton {
@@ -55,4 +75,3 @@ val metricsDIModule
             )
         }
     }
-
