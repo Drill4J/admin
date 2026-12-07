@@ -26,7 +26,7 @@ import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackView
 import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
-import com.epam.drill.admin.config.repository.QualityGateTargetRepository
+import com.epam.drill.admin.config.repository.MilestoneQualityGateTargetRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRepository
 import com.epam.drill.admin.config.service.ConfigService
 import kotlinx.datetime.toKotlinLocalDateTime
@@ -34,7 +34,7 @@ import kotlinx.datetime.toKotlinLocalDateTime
 class ConfigServiceImpl(
     private val releaseTrackRepository: ReleaseTrackRepository,
     private val milestoneRepository: MilestoneRepository,
-    private val qualityGateTargetRepository: QualityGateTargetRepository,
+    private val milestoneQualityGateTargetRepository: MilestoneQualityGateTargetRepository,
     private val appQualityGateRepository: AppQualityGateRepository
 ) : ConfigService {
 
@@ -94,7 +94,7 @@ class ConfigServiceImpl(
         milestoneId: String,
         targets: OverallQualityGateTargets
     ) = transaction {
-        qualityGateTargetRepository.upsertOverall(groupId, trackId, milestoneId, targets)
+        milestoneQualityGateTargetRepository.upsertOverall(groupId, trackId, milestoneId, targets)
     }
 
     override suspend fun saveMilestoneImpactTargets(
@@ -103,7 +103,7 @@ class ConfigServiceImpl(
         milestoneId: String,
         targets: ImpactQualityGateTargets
     ) = transaction {
-        qualityGateTargetRepository.upsertImpact(groupId, trackId, milestoneId, targets)
+        milestoneQualityGateTargetRepository.upsertImpact(groupId, trackId, milestoneId, targets)
     }
 
     override suspend fun getAppOverallTargets(groupId: String, appId: String): AppOverallGateTargets = transaction {

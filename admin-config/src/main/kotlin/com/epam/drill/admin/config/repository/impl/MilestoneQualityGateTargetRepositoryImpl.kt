@@ -18,14 +18,13 @@ package com.epam.drill.admin.config.repository.impl
 import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
-import com.epam.drill.admin.config.repository.QualityGateTargetRepository
+import com.epam.drill.admin.config.repository.MilestoneQualityGateTargetRepository
 import com.epam.drill.admin.config.table.MilestoneQualityGateTable
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
-class QualityGateTargetRepositoryImpl : QualityGateTargetRepository {
+class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepository {
 
     override fun upsertOverall(
         groupId: String,

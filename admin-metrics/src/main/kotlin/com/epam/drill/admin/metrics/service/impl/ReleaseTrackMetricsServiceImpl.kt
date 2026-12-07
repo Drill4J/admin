@@ -16,14 +16,16 @@
 package com.epam.drill.admin.metrics.service.impl
 
 import com.epam.drill.admin.config.repository.MilestoneRepository
-import com.epam.drill.admin.config.repository.QualityGateTargetRepository
+import com.epam.drill.admin.config.repository.MilestoneQualityGateTargetRepository
+import com.epam.drill.admin.metrics.config.MetricsConfig
+import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.repository.MetricsRepository
 import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
 import com.epam.drill.admin.metrics.views.*
 
 class ReleaseTrackMetricsServiceImpl(
     private val metricsRepository: MetricsRepository,
-    private val qualityGateTargetRepository: QualityGateTargetRepository,
+    private val milestoneQualityGateTargetRepository: MilestoneQualityGateTargetRepository,
     private val milestoneRepository: MilestoneRepository,
 ) : ReleaseTrackMetricsService {
 
@@ -33,7 +35,7 @@ class ReleaseTrackMetricsServiceImpl(
         milestoneId: String,
     ): MilestoneReportView {
         val coverageData = metricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
-        val targets = qualityGateTargetRepository.getOverallTargets(groupId, trackId, milestoneId)
+        val targets = milestoneQualityGateTargetRepository.getOverallTargets(groupId, trackId, milestoneId)
         val testsData = metricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
 
         if (coverageData == null) {
@@ -103,7 +105,7 @@ class ReleaseTrackMetricsServiceImpl(
                 baselineMilestoneId = baselineId,
                 status = QualityGateStatus.CALCULATING
             )
-        val targets = qualityGateTargetRepository.getImpactTargets(groupId, trackId, milestoneId)
+        val targets = milestoneQualityGateTargetRepository.getImpactTargets(groupId, trackId, milestoneId)
         val testsData = metricsRepository.getMilestoneImpactedTestCounts(groupId, trackId, milestoneId, baselineId)
 
         val codeCoverageResult = codeCoverageResult(

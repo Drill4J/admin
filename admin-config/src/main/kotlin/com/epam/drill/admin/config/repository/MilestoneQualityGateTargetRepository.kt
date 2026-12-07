@@ -18,7 +18,7 @@ package com.epam.drill.admin.config.repository
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 
-interface QualityGateTargetRepository {
+interface MilestoneQualityGateTargetRepository {
     fun upsertOverall(groupId: String, trackId: String, milestoneId: String, targets: OverallQualityGateTargets)
     fun upsertImpact(groupId: String, trackId: String, milestoneId: String, targets: ImpactQualityGateTargets)
     suspend fun getOverallTargets(groupId: String, trackId: String, milestoneId: String): OverallQualityGateTargets?
