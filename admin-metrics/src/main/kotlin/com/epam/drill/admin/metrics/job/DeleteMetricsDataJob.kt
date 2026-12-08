@@ -16,7 +16,8 @@
 package com.epam.drill.admin.metrics.job
 
 import com.epam.drill.admin.etl.service.EtlService
-import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.repository.BuildMetricsRepository
+import com.epam.drill.admin.metrics.repository.TestMetricsRepository
 import kotlinx.coroutines.runBlocking
 import org.quartz.DisallowConcurrentExecution
 import org.quartz.Job
@@ -25,7 +26,8 @@ import java.time.ZoneOffset
 
 @DisallowConcurrentExecution
 class DeleteMetricsDataJob(
-    private val metricsRepository: MetricsRepository,
+    private val buildMetricsRepository: BuildMetricsRepository,
+    private val testMetricsRepository: TestMetricsRepository,
     private val etlService: EtlService,
 ) : Job {
     override fun execute(context: JobExecutionContext) {
@@ -36,8 +38,8 @@ class DeleteMetricsDataJob(
                 "build" -> {
                     val appId = context.mergedJobDataMap.getString("appId")
                     val buildId = context.mergedJobDataMap.getString("buildId")
-                    val period = metricsRepository.getInstanceDateRange(groupId, appId, buildId)
-                    metricsRepository.deleteAllBuildDataByBuildId(groupId, appId, buildId)
+                    val period = buildMetricsRepository.getInstanceDateRange(groupId, appId, buildId)
+                    buildMetricsRepository.deleteAllBuildDataByBuildId(groupId, appId, buildId)
                     period?.let { (startedAt, stoppedAt) ->
                         val from = startedAt.atZone(ZoneOffset.systemDefault()).toLocalDate()
                         val to = stoppedAt.atZone(ZoneOffset.systemDefault()).toLocalDate()
@@ -46,16 +48,16 @@ class DeleteMetricsDataJob(
                 }
                 "app" -> {
                     val appId = context.mergedJobDataMap.getString("appId")
-                    metricsRepository.deleteAllAppDataByAppId(groupId, appId)
+                    buildMetricsRepository.deleteAllAppDataByAppId(groupId, appId)
                 }
                 "testSession" -> {
                     val testProjectId = context.mergedJobDataMap.getString("testProjectId")
                     val testSessionId = context.mergedJobDataMap.getString("testSessionId")
-                    val period = metricsRepository.getTestSessionDateRange(groupId, testSessionId)
-                    val builds = metricsRepository.getAllTestSessionBuilds(groupId, testSessionId).associate {
+                    val period = testMetricsRepository.getTestSessionDateRange(groupId, testSessionId)
+                    val builds = testMetricsRepository.getAllTestSessionBuilds(groupId, testSessionId).associate {
                         it["app_id"] as String to it["build_id"] as String
                     }
-                    metricsRepository.deleteAllTestDataByTestSessionId(groupId, testProjectId, testSessionId)
+                    testMetricsRepository.deleteAllTestDataByTestSessionId(groupId, testProjectId, testSessionId)
                     period?.let { (startedAt, stoppedAt) ->
                         val from = startedAt.atZone(ZoneOffset.systemDefault()).toLocalDate()
                         val to = stoppedAt.atZone(ZoneOffset.systemDefault()).toLocalDate()
@@ -69,10 +71,10 @@ class DeleteMetricsDataJob(
                 }
                 "testProject" -> {
                     val testProjectId = context.mergedJobDataMap.getString("testProjectId")
-                    metricsRepository.deleteAllTestDataByTestProjectId(groupId, testProjectId)
+                    testMetricsRepository.deleteAllTestDataByTestProjectId(groupId, testProjectId)
                 }
                 "group" -> {
-                    metricsRepository.deleteAllGroupDataByGroupId(groupId)
+                    buildMetricsRepository.deleteAllGroupDataByGroupId(groupId)
                 }
                 "methodIgnoreRules" -> {
                     val appId = context.mergedJobDataMap.getString("appId")

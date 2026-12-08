@@ -23,12 +23,12 @@ import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.metrics.config.MetricsConfig
 import com.epam.drill.admin.metrics.models.SortOrder
-import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.repository.MilestoneMetricsRepository
 import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
 import com.epam.drill.admin.metrics.views.*
 
 class ReleaseTrackMetricsServiceImpl(
-    private val metricsRepository: MetricsRepository,
+    private val milestoneMetricsRepository: MilestoneMetricsRepository,
     private val milestoneQualityGateRepository: MilestoneQualityGateRepository,
     private val appQualityGateRepository: AppQualityGateRepository,
     private val milestoneRepository: MilestoneRepository,
@@ -40,9 +40,9 @@ class ReleaseTrackMetricsServiceImpl(
         trackId: String,
         milestoneId: String,
     ): MilestoneReportView {
-        val coverageData = metricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
+        val coverageData = milestoneMetricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
         val targets = milestoneQualityGateRepository.getOverallTargets(groupId, trackId, milestoneId)
-        val testsData = metricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
+        val testsData = milestoneMetricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
 
         if (coverageData == null) {
             return MilestoneReportView(
@@ -77,14 +77,14 @@ class ReleaseTrackMetricsServiceImpl(
                 status = QualityGateStatus.SELECT_BASELINE
             )
 
-        val coverageData = metricsRepository.getMilestoneChangeCoverageData(groupId, trackId, milestoneId, baselineId)
+        val coverageData = milestoneMetricsRepository.getMilestoneChangeCoverageData(groupId, trackId, milestoneId, baselineId)
             ?: return MilestoneReportView(
                 milestoneId = milestoneId,
                 baselineMilestoneId = baselineId,
                 status = QualityGateStatus.CALCULATING
             )
         val targets = milestoneQualityGateRepository.getImpactTargets(groupId, trackId, milestoneId)
-        val testsData = metricsRepository.getMilestoneImpactedTestCounts(groupId, trackId, milestoneId, baselineId)
+        val testsData = milestoneMetricsRepository.getMilestoneImpactedTestCounts(groupId, trackId, milestoneId, baselineId)
 
         return milestoneReport(
             milestoneId = milestoneId,
@@ -112,7 +112,7 @@ class ReleaseTrackMetricsServiceImpl(
         val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
 
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            val rows = metricsRepository.getMilestoneApps(
+            val rows = milestoneMetricsRepository.getMilestoneApps(
                 groupId = groupId,
                 trackId = trackId,
                 milestoneId = milestoneId,
@@ -131,7 +131,7 @@ class ReleaseTrackMetricsServiceImpl(
                 milestoneAppView(row, overall, impact)
             }
         } withTotal {
-            metricsRepository.getMilestoneAppsCount(groupId, trackId, milestoneId)
+            milestoneMetricsRepository.getMilestoneAppsCount(groupId, trackId, milestoneId)
         }
     }
 

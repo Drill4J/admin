@@ -20,14 +20,16 @@ import com.epam.drill.admin.common.exception.ResourceNotFoundException
 import com.epam.drill.admin.metrics.config.MetricsConfig
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig.transaction
 import com.epam.drill.admin.metrics.models.SortOrder
-import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.repository.BuildMetricsRepository
+import com.epam.drill.admin.metrics.repository.TestMetricsRepository
 import com.epam.drill.admin.metrics.service.TestMetricsService
 import com.epam.drill.admin.metrics.views.*
 import kotlinx.datetime.toKotlinLocalDateTime
 import java.time.LocalDateTime
 
 class TestMetricsServiceImpl(
-    private val metricsRepository: MetricsRepository,
+    private val buildMetricsRepository: BuildMetricsRepository,
+    private val testMetricsRepository: TestMetricsRepository,
     private val metricsConfig: MetricsConfig,
 ) : TestMetricsService {
 
@@ -44,7 +46,7 @@ class TestMetricsServiceImpl(
     ): PagedList<TestSessionView> = transaction {
         val validatedSortBy = validateTestSessionSortBy(sortBy)
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getGroupTestSessions(
+            testMetricsRepository.getGroupTestSessions(
                 groupId = groupId,
                 testTaskIds = testTaskIds,
                 createdBys = createdBys,
@@ -56,7 +58,7 @@ class TestMetricsServiceImpl(
                 limit = limit,
             ).map(::mapToTestSessionView)
         } withTotal {
-            metricsRepository.getGroupTestSessionsCount(
+            testMetricsRepository.getGroupTestSessionsCount(
                 groupId = groupId,
                 testTaskIds = testTaskIds,
                 createdBys = createdBys,
@@ -76,9 +78,9 @@ class TestMetricsServiceImpl(
     ): PagedList<String> = transaction {
         val validatedField = validateTestSessionFilterField(field)
         pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getTestSessionFilterValues(groupId, buildId, validatedField, query, offset, limit)
+            testMetricsRepository.getTestSessionFilterValues(groupId, buildId, validatedField, query, offset, limit)
         }) {
-            metricsRepository.getTestSessionFilterValuesCount(groupId, buildId, validatedField, query)
+            testMetricsRepository.getTestSessionFilterValuesCount(groupId, buildId, validatedField, query)
         }
     }
 
@@ -87,15 +89,15 @@ class TestMetricsServiceImpl(
         testSessionId: String,
         buildId: String?,
     ): TestSessionDetailView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
-        val row = metricsRepository.getTestSessionDetail(groupId, testSessionId, buildId)
+        val row = testMetricsRepository.getTestSessionDetail(groupId, testSessionId, buildId)
             ?: throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         mapToTestSessionDetailView(row)
     }
@@ -106,11 +108,11 @@ class TestMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<TestSessionBuildView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestSessionBuilds(
+            testMetricsRepository.getTestSessionBuilds(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 offset = offset,
@@ -128,7 +130,7 @@ class TestMetricsServiceImpl(
                 )
             }
         } withTotal {
-            metricsRepository.getTestSessionBuildsCount(groupId, testSessionId)
+            testMetricsRepository.getTestSessionBuildsCount(groupId, testSessionId)
         }
     }
 
@@ -141,9 +143,9 @@ class TestMetricsServiceImpl(
         return transaction {
             validateTestSessionBuild(groupId, testSessionId, buildId)
             val row = if (testDefinitionId.isNullOrBlank()) {
-                metricsRepository.getTestSessionCoverageSummary(buildId, testSessionId)
+                testMetricsRepository.getTestSessionCoverageSummary(buildId, testSessionId)
             } else {
-                metricsRepository.getTestDefinitionCoverageSummary(buildId, testSessionId, testDefinitionId)
+                testMetricsRepository.getTestDefinitionCoverageSummary(buildId, testSessionId, testDefinitionId)
             }
             mapToTestSessionCoverageSummaryView(row)
         }
@@ -157,17 +159,17 @@ class TestMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<TestDefinitionView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
         val searchQuery = query?.takeIf { it.isNotBlank() }
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestSessionDefinitions(
+            testMetricsRepository.getTestSessionDefinitions(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -186,7 +188,7 @@ class TestMetricsServiceImpl(
                 )
             }
         } withTotal {
-            metricsRepository.getTestSessionDefinitionsCount(
+            testMetricsRepository.getTestSessionDefinitionsCount(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -208,17 +210,17 @@ class TestMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<TestLaunchView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
         val validatedSortBy = validateTestLaunchSortBy(sortBy)
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestLaunches(
+            testMetricsRepository.getTestLaunches(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -232,7 +234,7 @@ class TestMetricsServiceImpl(
                 limit = limit,
             ).map { row -> mapToTestLaunchView(row) }
         } withTotal {
-            metricsRepository.getTestLaunchesCount(
+            testMetricsRepository.getTestLaunchesCount(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -250,15 +252,15 @@ class TestMetricsServiceImpl(
         buildId: String?,
         path: String?,
     ): TestLaunchFilterOptionsView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
-        val options = metricsRepository.getTestLaunchFilterOptions(
+        val options = testMetricsRepository.getTestLaunchFilterOptions(
             groupId = groupId,
             testSessionId = testSessionId,
             buildId = buildId,
@@ -284,11 +286,11 @@ class TestMetricsServiceImpl(
         sortOrder: SortOrder?,
         pageSize: Int?
     ): TablePageView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
@@ -296,7 +298,7 @@ class TestMetricsServiceImpl(
             throw IllegalArgumentException("testDefinitionId is required")
         }
         val validatedSortBy = validateTestLaunchSortBy(sortBy)
-        val rowNumber = metricsRepository.getTestLaunchRowNumber(
+        val rowNumber = testMetricsRepository.getTestLaunchRowNumber(
             groupId = groupId,
             testSessionId = testSessionId,
             buildId = buildId,
@@ -322,17 +324,17 @@ class TestMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<TestFileLaunchView> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
         val validatedSortBy = validateTestFileLaunchSortBy(sortBy)
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getTestFileLaunches(
+            testMetricsRepository.getTestFileLaunches(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -344,7 +346,7 @@ class TestMetricsServiceImpl(
                 limit = limit,
             ).map { row -> mapToTestFileLaunchView(row) }
         } withTotal {
-            metricsRepository.getTestFileLaunchesCount(
+            testMetricsRepository.getTestFileLaunchesCount(
                 groupId = groupId,
                 testSessionId = testSessionId,
                 buildId = buildId,
@@ -359,15 +361,15 @@ class TestMetricsServiceImpl(
         testSessionId: String,
         buildId: String?,
     ): TestFileLaunchFilterOptionsView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
-        val options = metricsRepository.getTestFileLaunchFilterOptions(
+        val options = testMetricsRepository.getTestFileLaunchFilterOptions(
             groupId = groupId,
             testSessionId = testSessionId,
             buildId = buildId,
@@ -386,18 +388,18 @@ class TestMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<String> = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
         pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getTestFileLaunchFilterValues(groupId, testSessionId, query, offset, limit)
+            testMetricsRepository.getTestFileLaunchFilterValues(groupId, testSessionId, query, offset, limit)
         }) {
-            metricsRepository.getTestFileLaunchFilterValuesCount(groupId, testSessionId, query)
+            testMetricsRepository.getTestFileLaunchFilterValuesCount(groupId, testSessionId, query)
         }
     }
 
@@ -412,11 +414,11 @@ class TestMetricsServiceImpl(
         pageSize: Int?,
         path: String,
     ): TablePageView = transaction {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
         buildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
+            if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, it)) {
                 throw ResourceNotFoundException("Test session $testSessionId is not linked to build $it")
             }
         }
@@ -424,7 +426,7 @@ class TestMetricsServiceImpl(
             throw IllegalArgumentException("path is required")
         }
         val validatedSortBy = validateTestFileLaunchSortBy(sortBy)
-        val rowNumber = metricsRepository.getTestFileLaunchRowNumber(
+        val rowNumber = testMetricsRepository.getTestFileLaunchRowNumber(
             groupId = groupId,
             testSessionId = testSessionId,
             buildId = buildId,
@@ -567,13 +569,13 @@ class TestMetricsServiceImpl(
     }
 
     private suspend fun validateTestSessionBuild(groupId: String, testSessionId: String, buildId: String) {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
-        if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, buildId)) {
+        if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, buildId)) {
             throw ResourceNotFoundException("Test session $testSessionId is not linked to build $buildId")
         }
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
     }

@@ -28,7 +28,8 @@ import com.epam.drill.admin.metrics.models.CoverageCriteria
 import com.epam.drill.admin.metrics.models.MethodCriteria
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
-import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.repository.BuildMetricsRepository
+import com.epam.drill.admin.metrics.repository.TestMetricsRepository
 import com.epam.drill.admin.metrics.service.AppsMetricsService
 import com.epam.drill.admin.metrics.util.packageNameFromClassName
 import com.epam.drill.admin.metrics.util.simpleClassName
@@ -42,19 +43,20 @@ import java.time.Instant
 import java.time.LocalDateTime
 
 class AppsMetricsServiceImpl(
-    private val metricsRepository: MetricsRepository,
+    private val buildMetricsRepository: BuildMetricsRepository,
+    private val testMetricsRepository: TestMetricsRepository,
     private val metricsServiceUiLinksConfig: MetricsServiceUiLinksConfig,
     private val metricsConfig: MetricsConfig,
     private val etlService: EtlService,
 ) : AppsMetricsService {
 
     override suspend fun getGroups(): List<String> = transaction {
-        metricsRepository.getGroups()
+        buildMetricsRepository.getGroups()
     }
 
     override suspend fun getApplications(groupId: String?): List<ApplicationView> {
         return transaction {
-            metricsRepository.getApplications(groupId).map {
+            buildMetricsRepository.getApplications(groupId).map {
                 ApplicationView(
                     groupId = it["group_id"] as String,
                     appId = it["app_id"] as String,
@@ -76,7 +78,7 @@ class AppsMetricsServiceImpl(
         pageSize: Int?,
     ): PagedList<BuildView> {
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getBuilds(
+            buildMetricsRepository.getBuilds(
                 groupId, appId,
                 branches, envIds,
                 commitSha,
@@ -103,7 +105,7 @@ class AppsMetricsServiceImpl(
                 )
             }
         } withTotal {
-            metricsRepository.getBuildsCount(
+            buildMetricsRepository.getBuildsCount(
                 groupId, appId,
                 branches, envIds,
                 commitSha,
@@ -120,9 +122,9 @@ class AppsMetricsServiceImpl(
         pageSize: Int?,
     ): PagedList<String> = transaction {
         pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getAppBranches(groupId, appId, query, offset, limit)
+            buildMetricsRepository.getAppBranches(groupId, appId, query, offset, limit)
         }) {
-            metricsRepository.getAppBranchesCount(groupId, appId, query)
+            buildMetricsRepository.getAppBranchesCount(groupId, appId, query)
         }
     }
 
@@ -134,9 +136,9 @@ class AppsMetricsServiceImpl(
         pageSize: Int?,
     ): PagedList<String> = transaction {
         pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getAppEnvIds(groupId, appId, query, offset, limit)
+            buildMetricsRepository.getAppEnvIds(groupId, appId, query, offset, limit)
         }) {
-            metricsRepository.getAppEnvIdsCount(groupId, appId, query)
+            buildMetricsRepository.getAppEnvIdsCount(groupId, appId, query)
         }
     }
 
@@ -148,17 +150,17 @@ class AppsMetricsServiceImpl(
         pageSize: Int?,
     ): PagedList<String> = transaction {
         pagedStringList(page, pageSize, { offset, limit ->
-            metricsRepository.getAppTestTags(groupId, appId, query, offset, limit)
+            testMetricsRepository.getAppTestTags(groupId, appId, query, offset, limit)
         }) {
-            metricsRepository.getAppTestTagsCount(groupId, appId, query)
+            testMetricsRepository.getAppTestTagsCount(groupId, appId, query)
         }
     }
 
     override suspend fun getBuildDetail(buildId: String): BuildDetailView = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
-        val row = metricsRepository.getBuildDetail(buildId)
+        val row = buildMetricsRepository.getBuildDetail(buildId)
             ?: throw BuildNotFound("Build info not found for $buildId")
         mapToBuildDetailView(row)
     }
@@ -210,15 +212,15 @@ class AppsMetricsServiceImpl(
         testProjectIds: List<String>,
         unit: CoverageUnit,
     ): CoverageUnitSummaryView {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
         baselineBuildId?.takeIf { it.isNotBlank() }?.let {
-            if (!metricsRepository.buildExists(it)) {
+            if (!buildMetricsRepository.buildExists(it)) {
                 throw BuildNotFound("Baseline build info not found for $it")
             }
         }
-        val row = metricsRepository.getBuildCoverageSummary(
+        val row = buildMetricsRepository.getBuildCoverageSummary(
             buildId, baselineBuildId, envIds, branches, testResults, testProjectIds
         )
         return CoverageUnitSummaryView(slices = mapToCoverageUnitSlices(row, unit))
@@ -230,20 +232,20 @@ class AppsMetricsServiceImpl(
         buildId: String,
         baselineBuildId: String,
     ): ChangesSummaryView = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
-        if (!metricsRepository.buildExists(baselineBuildId)) {
+        if (!buildMetricsRepository.buildExists(baselineBuildId)) {
             throw BuildNotFound("Baseline build info not found for $baselineBuildId")
         }
-        val row = metricsRepository.getChangesSummary(buildId, baselineBuildId)
+        val row = buildMetricsRepository.getChangesSummary(buildId, baselineBuildId)
         val parsedBuildId = parseBuildId(buildId)
-        val impactedTests = metricsRepository.getImpactedTestsCount(
+        val impactedTests = testMetricsRepository.getImpactedTestsCount(
             targetBuildId = buildId,
             baselineBuildId = baselineBuildId,
             impactStatuses = listOf(TestImpactStatus.IMPACTED),
         )
-        val impactedMethods = metricsRepository.getBuildChangesCount(
+        val impactedMethods = buildMetricsRepository.getBuildChangesCount(
             buildId = buildId,
             baselineBuildId = baselineBuildId,
             groupId = parsedBuildId.groupId,
@@ -268,7 +270,7 @@ class AppsMetricsServiceImpl(
         testProjectIds: List<String>,
         size: Int?,
     ): List<CoverageTrendPointView> = transaction {
-        metricsRepository.getAppCoverageTrends(
+        buildMetricsRepository.getAppCoverageTrends(
             groupId = groupId,
             appId = appId,
             branches = branches,
@@ -304,10 +306,10 @@ class AppsMetricsServiceImpl(
         require(baselineBuildId.isNotBlank()) {
             "baselineBuildId is required for changes trends"
         }
-        if (!metricsRepository.buildExists(baselineBuildId)) {
+        if (!buildMetricsRepository.buildExists(baselineBuildId)) {
             throw BuildNotFound("Baseline build info not found for $baselineBuildId")
         }
-        metricsRepository.getAppChangesTrends(
+        buildMetricsRepository.getAppChangesTrends(
             groupId = groupId,
             appId = appId,
             baselineBuildId = baselineBuildId,
@@ -336,10 +338,10 @@ class AppsMetricsServiceImpl(
     }
 
     override suspend fun getSimilarBuilds(buildId: String): List<SimilarBuildView> = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
-        metricsRepository.getSimilarBuilds(buildId).map { row ->
+        buildMetricsRepository.getSimilarBuilds(buildId).map { row ->
             val equalMethods = (row["target_equal_methods"] as? Number)?.toLong() ?: 0
             val totalMethods = (row["target_total_methods"] as? Number)?.toLong() ?: 0
             val identityRatio = (row["identity_ratio"] as? Number)?.toDouble() ?: 0.0
@@ -355,10 +357,10 @@ class AppsMetricsServiceImpl(
     }
 
     override suspend fun getBuildTestSessionStats(buildId: String): BuildTestSessionStatsView = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
-        val row = metricsRepository.getBuildTestSessionStats(buildId)
+        val row = testMetricsRepository.getBuildTestSessionStats(buildId)
         BuildTestSessionStatsView(
             sessionCount = (row["session_count"] as? Number)?.toInt() ?: 0,
             testRunCount = (row["test_run_count"] as? Number)?.toInt() ?: 0,
@@ -379,7 +381,7 @@ class AppsMetricsServiceImpl(
     ): PagedList<TestSessionView> = transaction {
         val validatedSortBy = validateTestSessionSortBy(sortBy)
         pagedListOf(page = page ?: 1, pageSize = pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getBuildTestSessions(
+            testMetricsRepository.getBuildTestSessions(
                 groupId = groupId,
                 buildId = buildId,
                 testTaskIds = testTaskIds,
@@ -392,7 +394,7 @@ class AppsMetricsServiceImpl(
                 limit = limit,
             ).map(::mapToTestSessionView)
         } withTotal {
-            metricsRepository.getBuildTestSessionsCount(
+            testMetricsRepository.getBuildTestSessionsCount(
                 groupId = groupId,
                 buildId = buildId,
                 testTaskIds = testTaskIds,
@@ -417,7 +419,7 @@ class AppsMetricsServiceImpl(
         testDefinitionId: String?,
         includeOtherBuilds: Boolean,
     ): List<Any> {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
         val methodCriteria = MethodCriteria(
@@ -429,7 +431,7 @@ class AppsMetricsServiceImpl(
             testDefinitionId != null -> {
                 val resolvedTestSessionId = testSessionId
                     ?: throw IllegalArgumentException("testSessionId is required when testDefinitionId is specified")
-                metricsRepository.getMethodsWithCoverageByTestDefinition(
+                testMetricsRepository.getMethodsWithCoverageByTestDefinition(
                     buildId = buildId,
                     testSessionId = resolvedTestSessionId,
                     testDefinitionId = testDefinitionId,
@@ -440,7 +442,7 @@ class AppsMetricsServiceImpl(
             }
 
             testSessionId != null -> {
-                metricsRepository.getMethodsWithCoverageByTestSession(
+                testMetricsRepository.getMethodsWithCoverageByTestSession(
                     buildId = buildId,
                     testSessionId = testSessionId,
                     packageNamePattern = methodCriteria.packageNamePattern,
@@ -451,7 +453,7 @@ class AppsMetricsServiceImpl(
             }
 
             else -> {
-                metricsRepository.getMethodsWithCoverage(
+                buildMetricsRepository.getMethodsWithCoverage(
                     buildId = buildId,
                     coverageAppEnvIds = envIds,
                     coverageBranches = branches,
@@ -485,15 +487,15 @@ class AppsMetricsServiceImpl(
         includeOtherBuilds: Boolean,
     ): List<Any> {
 
-        if (!metricsRepository.buildExists(baselineBuildId)) {
+        if (!buildMetricsRepository.buildExists(baselineBuildId)) {
             throw BuildNotFound("Baseline build info not found for $baselineBuildId")
         }
 
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
 
-        val data = metricsRepository.getChangesWithCoverage(
+        val data = buildMetricsRepository.getChangesWithCoverage(
             buildId = buildId,
             baselineBuildId = baselineBuildId,
             coverageAppEnvIds = envIds,
@@ -537,16 +539,16 @@ class AppsMetricsServiceImpl(
                 """.trimIndent()
             )
 
-            if (!metricsRepository.buildExists(baselineBuildId)) {
+            if (!buildMetricsRepository.buildExists(baselineBuildId)) {
                 throw BuildNotFound("Baseline build info not found for $baselineBuildId")
             }
 
             val buildId = generateBuildId(groupId, appId, instanceId, commitSha, buildVersion)
-            if (!metricsRepository.buildExists(buildId)) {
+            if (!buildMetricsRepository.buildExists(buildId)) {
                 throw BuildNotFound("Build info not found for $buildId")
             }
 
-            val metrics = metricsRepository.getBuildDiffReport(
+            val metrics = buildMetricsRepository.getBuildDiffReport(
                 buildId,
                 baselineBuildId,
                 coverageThreshold
@@ -649,18 +651,18 @@ class AppsMetricsServiceImpl(
     ): PagedList<BuildChangeView> {
         val validatedSortBy = validateBuildChangeSortBy(sortBy)
 
-        if (!metricsRepository.buildExists(baselineBuildId)) {
+        if (!buildMetricsRepository.buildExists(baselineBuildId)) {
             throw BuildNotFound("Baseline build info not found for $baselineBuildId")
         }
 
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
 
         val normalizedChangeTypes = changeTypes.map { it.trim().lowercase() }.filter { it.isNotBlank() }
 
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getBuildChanges(
+            buildMetricsRepository.getBuildChanges(
                 buildId = buildId,
                 baselineBuildId = baselineBuildId,
                 groupId = groupId,
@@ -679,7 +681,7 @@ class AppsMetricsServiceImpl(
                 limit = limit,
             ).map(::mapToBuildChangeView)
         } withTotal {
-            metricsRepository.getBuildChangesCount(
+            buildMetricsRepository.getBuildChangesCount(
                 buildId = buildId,
                 baselineBuildId = baselineBuildId,
                 groupId = groupId,
@@ -715,7 +717,7 @@ class AppsMetricsServiceImpl(
         testDefinitionId: String?
     ): PagedList<MethodView> {
 
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
         val packageFilter = packageNamePattern?.takeIf { it.isNotBlank() }
@@ -740,7 +742,7 @@ class AppsMetricsServiceImpl(
                         page = page ?: 1,
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
-                        metricsRepository.getMethodsWithCoverageByTestDefinition(
+                        testMetricsRepository.getMethodsWithCoverageByTestDefinition(
                             buildId = buildId,
                             testSessionId = resolvedTestSessionId,
                             testDefinitionId = testDefinitionId,
@@ -753,7 +755,7 @@ class AppsMetricsServiceImpl(
                             limit = limit,
                         ).map(::mapToMethodView)
                     } withTotal {
-                        metricsRepository.getMethodsWithCoverageByTestDefinitionCount(
+                        testMetricsRepository.getMethodsWithCoverageByTestDefinitionCount(
                             buildId = buildId,
                             testSessionId = resolvedTestSessionId,
                             testDefinitionId = testDefinitionId,
@@ -771,7 +773,7 @@ class AppsMetricsServiceImpl(
                         page = page ?: 1,
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
-                        metricsRepository.getMethodsWithCoverageByTestSession(
+                        testMetricsRepository.getMethodsWithCoverageByTestSession(
                             buildId = buildId,
                             testSessionId = testSessionId,
                             testTags = testTags,
@@ -784,7 +786,7 @@ class AppsMetricsServiceImpl(
                             limit = limit,
                         ).map(::mapToMethodView)
                     } withTotal {
-                        metricsRepository.getMethodsWithCoverageByTestSessionCount(
+                        testMetricsRepository.getMethodsWithCoverageByTestSessionCount(
                             buildId = buildId,
                             testSessionId = testSessionId,
                             testTags = testTags,
@@ -807,7 +809,7 @@ class AppsMetricsServiceImpl(
                         page = page ?: 1,
                         pageSize = pageSize ?: metricsConfig.pageSize
                     ) { offset, limit ->
-                        metricsRepository.getMethodsWithCoverage(
+                        buildMetricsRepository.getMethodsWithCoverage(
                             buildId = buildId,
                             coverageAppEnvIds = envIds,
                             coverageBranches = branches,
@@ -821,7 +823,7 @@ class AppsMetricsServiceImpl(
                             limit = limit
                         ).map(::mapToMethodView)
                     } withTotal {
-                        metricsRepository.getMethodsCount(
+                        buildMetricsRepository.getMethodsCount(
                             buildId = buildId,
                             packageNamePattern = packageFilter,
                             classNamePattern = classFilter,
@@ -840,10 +842,10 @@ class AppsMetricsServiceImpl(
         branches: List<String>,
         testProjectIds: List<String>
     ): List<PackageCoverageView> = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
-        metricsRepository.getPackageCoverage(
+        buildMetricsRepository.getPackageCoverage(
             buildId = buildId,
             coverageAppEnvIds = envIds,
             coverageBranches = branches,
@@ -867,7 +869,7 @@ class AppsMetricsServiceImpl(
         testSessionId: String?,
         testDefinitionId: String?,
     ): PagedList<ClassCoverageView> = transaction {
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
 
@@ -893,7 +895,7 @@ class AppsMetricsServiceImpl(
                     page = page ?: 1,
                     pageSize = pageSize ?: metricsConfig.pageSize
                 ) { offset, limit ->
-                    metricsRepository.getClassCoverageByTestDefinition(
+                    testMetricsRepository.getClassCoverageByTestDefinition(
                         buildId = buildId,
                         testSessionId = resolvedTestSessionId,
                         testDefinitionId = testDefinitionId,
@@ -905,7 +907,7 @@ class AppsMetricsServiceImpl(
                         limit = limit,
                     ).map(::mapToClassCoverageView)
                 } withTotal {
-                    metricsRepository.getClassCoverageByTestDefinitionCount(
+                    testMetricsRepository.getClassCoverageByTestDefinitionCount(
                         buildId = buildId,
                         testSessionId = resolvedTestSessionId,
                         testDefinitionId = testDefinitionId,
@@ -922,7 +924,7 @@ class AppsMetricsServiceImpl(
                     page = page ?: 1,
                     pageSize = pageSize ?: metricsConfig.pageSize
                 ) { offset, limit ->
-                    metricsRepository.getClassCoverageByTestSession(
+                    testMetricsRepository.getClassCoverageByTestSession(
                         buildId = buildId,
                         testSessionId = testSessionId,
                         packageName = packageFilter,
@@ -934,7 +936,7 @@ class AppsMetricsServiceImpl(
                         limit = limit,
                     ).map(::mapToClassCoverageView)
                 } withTotal {
-                    metricsRepository.getClassCoverageByTestSessionCount(
+                    testMetricsRepository.getClassCoverageByTestSessionCount(
                         buildId = buildId,
                         testSessionId = testSessionId,
                         packageName = packageFilter,
@@ -949,7 +951,7 @@ class AppsMetricsServiceImpl(
                     page = page ?: 1,
                     pageSize = pageSize ?: metricsConfig.pageSize
                 ) { offset, limit ->
-                    metricsRepository.getClassCoverage(
+                    buildMetricsRepository.getClassCoverage(
                         buildId = buildId,
                         packageName = packageFilter,
                         coverageAppEnvIds = envIds,
@@ -962,7 +964,7 @@ class AppsMetricsServiceImpl(
                         limit = limit,
                     ).map(::mapToClassCoverageView)
                 } withTotal {
-                    metricsRepository.getClassCoverageCount(
+                    buildMetricsRepository.getClassCoverageCount(
                         buildId = buildId,
                         packageName = packageFilter,
                         coverageAppEnvIds = envIds,
@@ -990,7 +992,7 @@ class AppsMetricsServiceImpl(
         val mappedSortBy = validateImpactedTestsSortBy(sortBy)
 
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getImpactedTests(
+            testMetricsRepository.getImpactedTests(
                 targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
@@ -1031,7 +1033,7 @@ class AppsMetricsServiceImpl(
                 )
             }
         } withTotal {
-            metricsRepository.getImpactedTestsCount(
+            testMetricsRepository.getImpactedTestsCount(
                 targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
@@ -1061,7 +1063,7 @@ class AppsMetricsServiceImpl(
         methodCriteria: MethodCriteria,
         coverageCriteria: CoverageCriteria
     ): ImpactedTestsFilterOptionsView = transaction {
-        val options = metricsRepository.getImpactedTestsFilterOptions(
+        val options = testMetricsRepository.getImpactedTestsFilterOptions(
             targetBuildId = buildId,
             baselineBuildId = baselineBuildId,
             packageNamePattern = methodCriteria.packageNamePattern,
@@ -1094,7 +1096,7 @@ class AppsMetricsServiceImpl(
         val mappedSortBy = validateImpactedMethodsSortBy(sortBy)
 
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
-            metricsRepository.getImpactedMethods(
+            buildMetricsRepository.getImpactedMethods(
                 targetBuildId = buildId,
                 baselineBuildId = baselineBuildId,
 
@@ -1332,13 +1334,13 @@ class AppsMetricsServiceImpl(
     }
 
     private suspend fun validateTestSessionBuild(groupId: String, testSessionId: String, buildId: String) {
-        if (!metricsRepository.testSessionExists(groupId, testSessionId)) {
+        if (!testMetricsRepository.testSessionExists(groupId, testSessionId)) {
             throw ResourceNotFoundException("Test session not found for $testSessionId in group $groupId")
         }
-        if (!metricsRepository.testSessionBuildExists(groupId, testSessionId, buildId)) {
+        if (!testMetricsRepository.testSessionBuildExists(groupId, testSessionId, buildId)) {
             throw ResourceNotFoundException("Test session $testSessionId is not linked to build $buildId")
         }
-        if (!metricsRepository.buildExists(buildId)) {
+        if (!buildMetricsRepository.buildExists(buildId)) {
             throw BuildNotFound("Build info not found for $buildId")
         }
     }
