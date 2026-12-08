@@ -26,6 +26,7 @@ import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRepository
+import com.epam.drill.admin.config.repository.TestProjectRepository
 import com.epam.drill.admin.config.service.ConfigService
 import kotlinx.datetime.toKotlinLocalDateTime
 
@@ -33,7 +34,8 @@ class ConfigServiceImpl(
     private val releaseTrackRepository: ReleaseTrackRepository,
     private val milestoneRepository: MilestoneRepository,
     private val milestoneQualityGateRepository: MilestoneQualityGateRepository,
-    private val appQualityGateRepository: AppQualityGateRepository
+    private val appQualityGateRepository: AppQualityGateRepository,
+    private val testProjectRepository: TestProjectRepository
 ) : ConfigService {
 
     override suspend fun saveTrack(groupId: String, trackId: String, apps: List<String>) = transaction {
@@ -76,14 +78,40 @@ class ConfigServiceImpl(
 
     override suspend fun saveMilestone(groupId: String, trackId: String, payload: MilestonePayload) = transaction {
         require(payload.apps.isNotEmpty()) { "At least one app is required" }
+        validateApps(groupId, trackId, payload)
+        validateTestProjects(groupId, payload)
+        milestoneRepository.upsertMilestone(groupId, trackId, payload.milestoneId)
+        milestoneRepository.deleteApps(groupId, trackId, payload.milestoneId)
+        milestoneRepository.insertApps(groupId, trackId, payload.milestoneId, payload.apps)
+        milestoneRepository.deleteTestProjects(groupId, trackId, payload.milestoneId)
+        if (payload.testProjects.isNotEmpty()) {
+            milestoneRepository.insertTestProjects(groupId, trackId, payload.milestoneId, payload.testProjects)
+        }
+    }
+
+    private fun validateApps(
+        groupId: String,
+        trackId: String,
+        payload: MilestonePayload
+    ) {
         val validAppIds = milestoneRepository.getTrackAppIds(groupId, trackId)
         val invalidAppIds = payload.apps.map { it.appId }.filter { it !in validAppIds }
         require(invalidAppIds.isEmpty()) {
             "Apps not registered on track '$trackId': ${invalidAppIds.joinToString()}"
         }
-        milestoneRepository.upsertMilestone(groupId, trackId, payload.milestoneId)
-        milestoneRepository.deleteApps(groupId, trackId, payload.milestoneId)
-        milestoneRepository.insertApps(groupId, trackId, payload.milestoneId, payload.apps)
+    }
+
+    private fun validateTestProjects(
+        groupId: String,
+        payload: MilestonePayload
+    ): List<String> {
+        val testProjectIds = payload.testProjects.distinct()
+        val validTestProjectIds = testProjectRepository.getTestProjectIdsByGroupId(groupId)
+        val invalidTestProjectIds = testProjectIds.filter { it !in validTestProjectIds }
+        require(invalidTestProjectIds.isEmpty()) {
+            "Test projects not registered in group '$groupId': ${invalidTestProjectIds.joinToString()}"
+        }
+        return testProjectIds
     }
 
     override suspend fun saveMilestoneOverallTargets(

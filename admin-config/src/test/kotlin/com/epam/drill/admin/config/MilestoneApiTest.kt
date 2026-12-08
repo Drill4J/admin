@@ -19,8 +19,10 @@ import com.epam.drill.admin.config.route.configRoutes
 import com.epam.drill.admin.config.table.MilestoneAppTable
 import com.epam.drill.admin.config.table.MilestoneQualityGateTable
 import com.epam.drill.admin.config.table.MilestoneTable
+import com.epam.drill.admin.config.table.MilestoneTestProjectTable
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
+import com.epam.drill.admin.config.table.TestProjectTable
 import com.epam.drill.admin.test.DatabaseTests
 import com.epam.drill.admin.test.drillApplication
 import io.ktor.client.HttpClient
@@ -50,6 +52,8 @@ private const val APP_A = "checkout"
 private const val APP_B = "inventory"
 private const val BUILD_A = "$GROUP:$APP_A:1.0.0"
 private const val BUILD_B = "$GROUP:$APP_B:2.0.0"
+private const val TEST_PROJECT_A = "tp-a"
+private const val TEST_PROJECT_B = "tp-b"
 
 class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
 
@@ -65,10 +69,12 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     @AfterTest
     fun tearDown(): Unit = transaction {
         MilestoneAppTable.deleteAll()
+        MilestoneTestProjectTable.deleteAll()
         MilestoneQualityGateTable.deleteAll()
         MilestoneTable.deleteAll()
         ReleaseTrackAppTable.deleteAll()
         ReleaseTrackTable.deleteAll()
+        TestProjectTable.deleteAll()
     }
 
     @Test
@@ -142,6 +148,104 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
                 .where { MilestoneAppTable.milestoneId eq MILESTONE }
                 .map { it[MilestoneAppTable.appId] }
             assertEquals(listOf(APP_B), apps)
+        }
+    }
+
+    @Test
+    fun `given registered test projects, put milestone saves them with apps`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertTrackApp(GROUP, TRACK, APP_A)
+        insertTestProject(GROUP, TEST_PROJECT_A)
+        insertTestProject(GROUP, TEST_PROJECT_B)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones") {
+            contentType(ContentType.Application.Json)
+            setBody("""
+                {
+                  "milestoneId": "$MILESTONE",
+                  "apps": [{"appId": "$APP_A", "buildId": "$BUILD_A"}],
+                  "testProjects": ["$TEST_PROJECT_A", "$TEST_PROJECT_B"]
+                }
+            """.trimIndent())
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val testProjects = MilestoneTestProjectTable.selectAll()
+                .where { MilestoneTestProjectTable.milestoneId eq MILESTONE }
+                .map { it[MilestoneTestProjectTable.testProjectId] }
+                .toSet()
+            assertEquals(setOf(TEST_PROJECT_A, TEST_PROJECT_B), testProjects)
+        }
+    }
+
+    @Test
+    fun `given unknown test project, put milestone returns 400 and saves nothing`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertTrackApp(GROUP, TRACK, APP_A)
+        insertTestProject(GROUP, TEST_PROJECT_A)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones") {
+            contentType(ContentType.Application.Json)
+            setBody("""
+                {
+                  "milestoneId": "$MILESTONE",
+                  "apps": [{"appId": "$APP_A", "buildId": "$BUILD_A"}],
+                  "testProjects": ["$TEST_PROJECT_A", "unknown-tp"]
+                }
+            """.trimIndent())
+        }.apply {
+            assertEquals(HttpStatusCode.BadRequest, status)
+        }
+
+        transaction {
+            assertEquals(0, MilestoneTable.selectAll().count())
+            assertEquals(0, MilestoneTestProjectTable.selectAll().count())
+        }
+    }
+
+    @Test
+    fun `given existing milestone with test projects, second put replaces them`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertTrackApp(GROUP, TRACK, APP_A)
+        insertTestProject(GROUP, TEST_PROJECT_A)
+        insertTestProject(GROUP, TEST_PROJECT_B)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"milestoneId": "$MILESTONE", "apps": [{"appId": "$APP_A", "buildId": "$BUILD_A"}], "testProjects": ["$TEST_PROJECT_A"]}""")
+        }
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"milestoneId": "$MILESTONE", "apps": [{"appId": "$APP_A", "buildId": "$BUILD_A"}], "testProjects": ["$TEST_PROJECT_B"]}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val testProjects = MilestoneTestProjectTable.selectAll()
+                .where { MilestoneTestProjectTable.milestoneId eq MILESTONE }
+                .map { it[MilestoneTestProjectTable.testProjectId] }
+            assertEquals(listOf(TEST_PROJECT_B), testProjects)
+        }
+    }
+
+    @Test
+    fun `given duplicate test project ids, put milestone saves one row per id`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertTrackApp(GROUP, TRACK, APP_A)
+        insertTestProject(GROUP, TEST_PROJECT_A)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"milestoneId": "$MILESTONE", "apps": [{"appId": "$APP_A", "buildId": "$BUILD_A"}], "testProjects": ["$TEST_PROJECT_A", "$TEST_PROJECT_A"]}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            assertEquals(1, MilestoneTestProjectTable.selectAll().count())
         }
     }
 
@@ -290,6 +394,13 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
             it[this.groupId] = groupId
             it[this.trackId] = trackId
             it[this.appId] = appId
+        }
+    }
+
+    private fun insertTestProject(groupId: String, testProjectId: String) = transaction {
+        TestProjectTable.insert {
+            it[this.groupId] = groupId
+            it[this.testProjectId] = testProjectId
         }
     }
 

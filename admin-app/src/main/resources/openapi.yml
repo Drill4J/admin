@@ -5390,6 +5390,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MilestoneAppInput'
+        testProjects:
+          type: array
+          items:
+            type: string
     MilestoneAppInput:
       type: object
       required:

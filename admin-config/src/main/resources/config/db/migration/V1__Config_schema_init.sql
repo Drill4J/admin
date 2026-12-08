@@ -72,3 +72,14 @@ CREATE TABLE config.test_projects
     test_type       VARCHAR(50) NOT NULL DEFAULT 'other',
     PRIMARY KEY (group_id, test_project_id)
 );
+
+CREATE TABLE config.milestone_test_projects
+(
+    group_id        VARCHAR(255) NOT NULL,
+    track_id        VARCHAR(255) NOT NULL,
+    milestone_id    VARCHAR(255) NOT NULL,
+    test_project_id VARCHAR(255) NOT NULL,
+    PRIMARY KEY (group_id, track_id, milestone_id, test_project_id),
+    FOREIGN KEY (group_id, track_id, milestone_id) REFERENCES config.milestones (group_id, track_id, milestone_id) ON DELETE CASCADE,
+    FOREIGN KEY (group_id, test_project_id) REFERENCES config.test_projects (group_id, test_project_id)
+);

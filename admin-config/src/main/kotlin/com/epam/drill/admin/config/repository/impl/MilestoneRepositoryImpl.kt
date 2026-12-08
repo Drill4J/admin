@@ -21,6 +21,7 @@ import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneRow
 import com.epam.drill.admin.config.table.MilestoneAppTable
 import com.epam.drill.admin.config.table.MilestoneTable
+import com.epam.drill.admin.config.table.MilestoneTestProjectTable
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -125,6 +126,28 @@ class MilestoneRepositoryImpl : MilestoneRepository {
             this[MilestoneAppTable.milestoneId] = milestoneId
             this[MilestoneAppTable.appId] = app.appId
             this[MilestoneAppTable.buildId] = app.buildId
+        }
+    }
+
+    override fun deleteTestProjects(groupId: String, trackId: String, milestoneId: String) {
+        MilestoneTestProjectTable.deleteWhere {
+            (MilestoneTestProjectTable.groupId eq groupId) and
+                    (MilestoneTestProjectTable.trackId eq trackId) and
+                    (MilestoneTestProjectTable.milestoneId eq milestoneId)
+        }
+    }
+
+    override fun insertTestProjects(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        testProjectIds: List<String>
+    ) {
+        MilestoneTestProjectTable.batchInsert(testProjectIds) { testProjectId ->
+            this[MilestoneTestProjectTable.groupId] = groupId
+            this[MilestoneTestProjectTable.trackId] = trackId
+            this[MilestoneTestProjectTable.milestoneId] = milestoneId
+            this[MilestoneTestProjectTable.testProjectId] = testProjectId
         }
     }
 }

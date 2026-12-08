@@ -19,10 +19,12 @@ import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRepository
+import com.epam.drill.admin.config.repository.TestProjectRepository
 import com.epam.drill.admin.config.repository.impl.AppQualityGateRepositoryImpl
 import com.epam.drill.admin.config.repository.impl.MilestoneRepositoryImpl
 import com.epam.drill.admin.config.repository.impl.MilestoneQualityGateRepositoryImpl
 import com.epam.drill.admin.config.repository.impl.ReleaseTrackRepositoryImpl
+import com.epam.drill.admin.config.repository.impl.TestProjectRepositoryImpl
 import com.epam.drill.admin.config.service.ConfigService
 import com.epam.drill.admin.config.service.impl.ConfigServiceImpl
 import org.kodein.di.DI
@@ -36,12 +38,14 @@ val configDIModule
         bind<MilestoneRepository>() with singleton { MilestoneRepositoryImpl() }
         bind<MilestoneQualityGateRepository>() with singleton { MilestoneQualityGateRepositoryImpl() }
         bind<AppQualityGateRepository>() with singleton { AppQualityGateRepositoryImpl() }
+        bind<TestProjectRepository>() with singleton { TestProjectRepositoryImpl() }
         bind<ConfigService>() with singleton {
             ConfigServiceImpl(
                 releaseTrackRepository = instance(),
                 milestoneRepository = instance(),
                 milestoneQualityGateRepository = instance(),
-                appQualityGateRepository = instance()
+                appQualityGateRepository = instance(),
+                testProjectRepository = instance()
             )
         }
     }
