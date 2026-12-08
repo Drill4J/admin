@@ -19,15 +19,9 @@ import com.epam.drill.admin.metrics.models.SortOrder
 
 interface MilestoneMetricsRepository {
 
-    suspend fun getMilestoneCoverageData(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
+    suspend fun getMilestoneOverallReport(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
 
-    suspend fun getMilestoneTestCounts(groupId: String, trackId: String, milestoneId: String): Map<String, Any?>?
-
-    suspend fun getMilestoneChangeCoverageData(
-        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
-    ): Map<String, Any?>?
-
-    suspend fun getMilestoneImpactedTestCounts(
+    suspend fun getMilestoneImpactReport(
         groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
     ): Map<String, Any?>?
 

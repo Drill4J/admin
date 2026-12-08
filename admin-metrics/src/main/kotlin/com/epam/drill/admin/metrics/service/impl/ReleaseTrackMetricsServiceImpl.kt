@@ -15,12 +15,9 @@
  */
 package com.epam.drill.admin.metrics.service.impl
 
-import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
-import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
-import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.metrics.config.MetricsConfig
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.repository.MilestoneMetricsRepository
@@ -29,8 +26,6 @@ import com.epam.drill.admin.metrics.views.*
 
 class ReleaseTrackMetricsServiceImpl(
     private val milestoneMetricsRepository: MilestoneMetricsRepository,
-    private val milestoneQualityGateRepository: MilestoneQualityGateRepository,
-    private val appQualityGateRepository: AppQualityGateRepository,
     private val milestoneRepository: MilestoneRepository,
     private val metricsConfig: MetricsConfig,
 ) : ReleaseTrackMetricsService {
@@ -40,27 +35,23 @@ class ReleaseTrackMetricsServiceImpl(
         trackId: String,
         milestoneId: String,
     ): MilestoneReportView {
-        val coverageData = milestoneMetricsRepository.getMilestoneCoverageData(groupId, trackId, milestoneId)
-        val targets = milestoneQualityGateRepository.getOverallTargets(groupId, trackId, milestoneId)
-        val testsData = milestoneMetricsRepository.getMilestoneTestCounts(groupId, trackId, milestoneId)
-
-        if (coverageData == null) {
-            return MilestoneReportView(
+        val report = milestoneMetricsRepository.getMilestoneOverallReport(groupId, trackId, milestoneId)
+            ?: return MilestoneReportView(
                 milestoneId = milestoneId,
                 baselineMilestoneId = null,
                 status = QualityGateStatus.CALCULATING
             )
-        }
+        val targets = report.overallTargets()
 
         return milestoneReport(
             milestoneId = milestoneId,
             baselineMilestoneId = null,
-            hasAnyTarget = targets != null && (targets.codeCoverageTargetPercentage != null ||
+            hasAnyTarget = targets.codeCoverageTargetPercentage != null ||
                     targets.methodsCoverageTargetPercentage != null ||
-                    targets.passedTestsTargetPercentage != null),
-            code = overallCodeCoverage(coverageData, targets?.codeCoverageTargetPercentage),
-            methods = overallMethodCoverage(coverageData, targets?.methodsCoverageTargetPercentage),
-            tests = testsData?.let { overallTestsResult(it, targets?.passedTestsTargetPercentage) },
+                    targets.passedTestsTargetPercentage != null,
+            code = overallCodeCoverage(report, targets.codeCoverageTargetPercentage),
+            methods = overallMethodCoverage(report, targets.methodsCoverageTargetPercentage),
+            tests = overallTestsResult(report, targets.passedTestsTargetPercentage),
         )
     }
 
@@ -77,24 +68,23 @@ class ReleaseTrackMetricsServiceImpl(
                 status = QualityGateStatus.SELECT_BASELINE
             )
 
-        val coverageData = milestoneMetricsRepository.getMilestoneChangeCoverageData(groupId, trackId, milestoneId, baselineId)
+        val report = milestoneMetricsRepository.getMilestoneImpactReport(groupId, trackId, milestoneId, baselineId)
             ?: return MilestoneReportView(
                 milestoneId = milestoneId,
                 baselineMilestoneId = baselineId,
                 status = QualityGateStatus.CALCULATING
             )
-        val targets = milestoneQualityGateRepository.getImpactTargets(groupId, trackId, milestoneId)
-        val testsData = milestoneMetricsRepository.getMilestoneImpactedTestCounts(groupId, trackId, milestoneId, baselineId)
+        val targets = report.impactTargets()
 
         return milestoneReport(
             milestoneId = milestoneId,
             baselineMilestoneId = baselineId,
-            hasAnyTarget = targets != null && (targets.changeCodeCoverageTargetPercentage != null ||
+            hasAnyTarget = targets.changeCodeCoverageTargetPercentage != null ||
                     targets.changeMethodsCoverageTargetPercentage != null ||
-                    targets.impactedPassedTestsTargetPercentage != null),
-            code = impactCodeCoverage(coverageData, targets?.changeCodeCoverageTargetPercentage),
-            methods = impactMethodCoverage(coverageData, targets?.changeMethodsCoverageTargetPercentage),
-            tests = testsData?.let { impactTestsResult(it, targets?.impactedPassedTestsTargetPercentage) },
+                    targets.impactedPassedTestsTargetPercentage != null,
+            code = impactCodeCoverage(report, targets.changeCodeCoverageTargetPercentage),
+            methods = impactMethodCoverage(report, targets.changeMethodsCoverageTargetPercentage),
+            tests = impactTestsResult(report, targets.impactedPassedTestsTargetPercentage),
         )
     }
 
@@ -122,14 +112,7 @@ class ReleaseTrackMetricsServiceImpl(
                 offset = offset,
                 limit = limit,
             )
-            rows.map { row ->
-                val appId = row["app_id"] as String
-                val (overall, impact) = ConfigDatabaseConfig.transaction {
-                    appQualityGateRepository.getOverall(groupId, appId) to
-                            appQualityGateRepository.getImpact(groupId, appId)
-                }
-                milestoneAppView(row, overall, impact)
-            }
+            rows.map { row -> milestoneAppView(row, row.overallTargets(), row.impactTargets()) }
         } withTotal {
             milestoneMetricsRepository.getMilestoneAppsCount(groupId, trackId, milestoneId)
         }
@@ -157,92 +140,6 @@ class ReleaseTrackMetricsServiceImpl(
         return baselineMilestoneId
     }
 
-    private fun codeCoverageResult(ratio: Any?, target: Double?): QualityGateCodeCoverageResult {
-        val pct = (ratio as? Double)?.times(100)
-        return QualityGateCodeCoverageResult(
-            valuePercentage = pct,
-            targetPercentage = target,
-            isPassed = if (pct != null && target != null) pct >= target else null,
-        )
-    }
-
-    private fun methodCoverageResult(
-        ratio: Any?,
-        target: Double?,
-        coveredCount: Any?,
-        missedCount: Any?,
-        totalCount: Any?,
-    ): QualityGateMethodCoverageResult {
-        val pct = (ratio as? Double)?.times(100)
-        return QualityGateMethodCoverageResult(
-            valuePercentage = pct,
-            targetPercentage = target,
-            isPassed = if (pct != null && target != null) pct >= target else null,
-            coveredCount = (coveredCount as? Number)?.toInt(),
-            totalCount = (totalCount as? Number)?.toInt(),
-            missedCount = (missedCount as? Number)?.toInt(),
-        )
-    }
-
-    private fun overallCodeCoverage(row: Map<String, Any?>, target: Double?) = codeCoverageResult(
-        ratio = row["aggregated_probes_coverage_ratio"],
-        target = target,
-    )
-
-    private fun overallMethodCoverage(row: Map<String, Any?>, target: Double?) = methodCoverageResult(
-        ratio = row["aggregated_methods_coverage_ratio"],
-        target = target,
-        coveredCount = row["aggregated_tested_methods"],
-        missedCount = row["aggregated_missed_methods"],
-        totalCount = row["total_methods"],
-    )
-
-    private fun impactCodeCoverage(row: Map<String, Any?>, target: Double?) = codeCoverageResult(
-        ratio = row["aggregated_change_probes_coverage_ratio"],
-        target = target,
-    )
-
-    private fun impactMethodCoverage(row: Map<String, Any?>, target: Double?): QualityGateMethodCoverageResult {
-        val total = (row["total_change_methods"] as? Number)?.toInt()
-        val tested = (row["aggregated_tested_change_methods"] as? Number)?.toInt()
-        return methodCoverageResult(
-            ratio = row["aggregated_change_methods_coverage_ratio"],
-            target = target,
-            coveredCount = tested,
-            missedCount = row["aggregated_missed_change_methods"]
-                ?: if (total != null && tested != null) total - tested else null,
-            totalCount = total,
-        )
-    }
-
-    private fun overallTestsResult(row: Map<String, Any?>, target: Double?): QualityGateTestsResult {
-        val total = row.intValue("total_count")
-        val passed = row.intValue("passed_count")
-        val pct = if (total > 0) passed.toDouble() / total * 100.0 else null
-        return QualityGateTestsResult(
-            valuePercentage = pct,
-            targetPercentage = target,
-            isPassed = if (pct != null && target != null) pct >= target else null,
-            passedCount = passed,
-            failedCount = row.intValue("failed_count"),
-            totalCount = total,
-        )
-    }
-
-    private fun impactTestsResult(row: Map<String, Any?>, target: Double?): QualityGateTestsResult {
-        val total = row.intValue("total_count")
-        val passed = row.intValue("passed_count")
-        return QualityGateTestsResult(
-            valuePercentage = if (total > 0) passed.toDouble() / total * 100.0 else null,
-            targetPercentage = target,
-            isPassed = testsPassed(passed, total, target),
-            passedCount = passed,
-            failedCount = row.intValue("failed_count"),
-            missedCount = row.intValue("missed_count"),
-            totalCount = total,
-        )
-    }
-
     private fun milestoneReport(
         milestoneId: String,
         baselineMilestoneId: String?,
@@ -258,19 +155,6 @@ class ReleaseTrackMetricsServiceImpl(
         methodsCoverage = methods,
         passedTests = tests,
     )
-
-    private fun gateStatus(
-        hasAnyTarget: Boolean,
-        code: QualityGateCodeCoverageResult,
-        methods: QualityGateMethodCoverageResult,
-        tests: QualityGateTestsResult?,
-    ): QualityGateStatus {
-        return when {
-            !hasAnyTarget -> QualityGateStatus.NOT_SET
-            code.isPassed == false || methods.isPassed == false || tests?.isPassed == false -> QualityGateStatus.FAILING
-            else -> QualityGateStatus.PASSING
-        }
-    }
 
     private fun validateMilestoneAppsSortBy(sortBy: String?): String? = sortBy?.let { requestedSortBy ->
         val normalized = requestedSortBy.trim()
@@ -299,80 +183,6 @@ class ReleaseTrackMetricsServiceImpl(
             impact = baselineBuildId?.let { impactGate(row, impactTargets) },
         )
     }
-
-    private fun changeCoverage(row: Map<String, Any?>): ChangeCoverageProbesView {
-        val isolatedCovered = row.intValue("isolated_covered_change_probes")
-        return ChangeCoverageProbesView(
-            probesCovered = isolatedCovered,
-            probesOther = row.intValue("aggregated_covered_change_probes") - isolatedCovered,
-            probesGaps = row.intValue("aggregated_missed_change_probes"),
-        )
-    }
-
-    private fun overallGate(
-        row: Map<String, Any?>,
-        targets: OverallQualityGateTargets?,
-    ): AppOverallGateStatusView {
-        val code = overallCodeCoverage(row, targets?.codeCoverageTargetPercentage)
-        val methods = overallMethodCoverage(row, targets?.methodsCoverageTargetPercentage)
-        val tests = TestsResultView(
-            passedCount = row.intValue("passed_tests"),
-            failedCount = row.intValue("failed_tests"),
-            totalCount = row.intValue("total_tests"),
-        )
-        return AppOverallGateStatusView(
-            isPassed = checksPassed(
-                code.isPassed,
-                methods.isPassed,
-                testsPassed(tests.passedCount, tests.totalCount, targets?.passedTestsTargetPercentage),
-            ),
-            codeCoveragePercentage = code,
-            methodsCoverage = methods.toView(),
-            tests = tests,
-        )
-    }
-
-    private fun impactGate(
-        row: Map<String, Any?>,
-        targets: ImpactQualityGateTargets?,
-    ): AppOverallGateStatusView {
-        val code = impactCodeCoverage(row, targets?.changeCodeCoverageTargetPercentage)
-        val methods = impactMethodCoverage(row, targets?.changeMethodsCoverageTargetPercentage)
-        val tests = TestsResultView(
-            passedCount = row.intValue("impacted_passed_tests"),
-            failedCount = row.intValue("impacted_failed_tests"),
-            missedCount = row.intValue("impacted_missed_tests"),
-            totalCount = row.intValue("impacted_tests"),
-        )
-        return AppOverallGateStatusView(
-            isPassed = checksPassed(
-                code.isPassed,
-                methods.isPassed,
-                testsPassed(tests.passedCount, tests.totalCount, targets?.impactedPassedTestsTargetPercentage),
-            ),
-            codeCoveragePercentage = code,
-            methodsCoverage = methods.toView(),
-            tests = tests,
-        )
-    }
-
-    private fun QualityGateMethodCoverageResult.toView() = MethodsCoverageView(
-        valuePercentage = valuePercentage,
-        isPassed = isPassed,
-        coveredCount = coveredCount,
-        totalCount = totalCount,
-        missedCount = missedCount,
-    )
-
-    private fun testsPassed(passed: Int, total: Int, target: Double?): Boolean? =
-        target?.let { total == 0 || passed.toDouble() / total * 100.0 >= it }
-
-    private fun checksPassed(vararg checks: Boolean?): Boolean? {
-        val evaluated = checks.filterNotNull()
-        return if (evaluated.isEmpty()) null else evaluated.all { it }
-    }
-
-    private fun Map<String, Any?>.intValue(key: String): Int = (this[key] as? Number)?.toInt() ?: 0
 
     companion object {
         private val MILESTONE_APPS_SORT_FIELDS = mapOf(

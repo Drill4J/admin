@@ -23,108 +23,100 @@ import com.epam.drill.admin.metrics.util.sqlSortDirection
 
 class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
 
-    override suspend fun getMilestoneCoverageData(
+    override suspend fun getMilestoneOverallReport(
         groupId: String, trackId: String, milestoneId: String,
     ): Map<String, Any?>? = transaction {
         executeQueryReturnMap {
             append(
                 """
                 SELECT
-                    aggregated_probes_coverage_ratio,
-                    aggregated_methods_coverage_ratio,
-                    aggregated_tested_methods,
-                    aggregated_missed_methods,
-                    total_methods
+                    cov.aggregated_probes_coverage_ratio,
+                    cov.aggregated_methods_coverage_ratio,
+                    cov.aggregated_tested_methods,
+                    cov.aggregated_missed_methods,
+                    cov.total_methods,
+                    qg.overall_coverage_target_percentage          AS code_coverage_target_percentage,
+                    qg.overall_methods_coverage_target_percentage  AS method_coverage_target_percentage,
+                    qg.overall_passed_tests_target_percentage      AS tests_passed_target_percentage,
+                    t.passed_count,
+                    t.failed_count,
+                    t.total_count
                 FROM metrics.get_milestones_with_coverage(
                     input_group_id => ?,
                     input_release_track_id => ?,
                     input_milestone_id => ?
-                )
+                ) cov
+                LEFT JOIN config.milestone_quality_gates qg
+                    ON qg.group_id = ? AND qg.track_id = ? AND qg.milestone_id = ?
+                CROSS JOIN (
+                    SELECT
+                        COUNT(*) FILTER (WHERE test_result = 'PASSED')::INT AS passed_count,
+                        COUNT(*) FILTER (WHERE test_result = 'FAILED')::INT AS failed_count,
+                        COUNT(*)::INT                                       AS total_count
+                    FROM metrics.get_milestone_completed_tests(
+                        input_group_id => ?,
+                        input_release_track_id => ?,
+                        input_milestone_id => ?
+                    )
+                ) t
                 """.trimIndent(),
-                groupId, trackId, milestoneId
+                groupId, trackId, milestoneId,
+                groupId, trackId, milestoneId,
+                groupId, trackId, milestoneId,
             )
         }.firstOrNull()
     }
 
-    override suspend fun getMilestoneTestCounts(
-        groupId: String, trackId: String, milestoneId: String,
-    ): Map<String, Any?>? = transaction {
-        executeQueryReturnMap {
-            append(
-                """
-                SELECT 
-                    COUNT(*) FILTER (WHERE test_result = 'PASSED')::INT AS passed_count,
-                    COUNT(*) FILTER (WHERE test_result = 'FAILED')::INT AS failed_count,
-                    COUNT(*)::INT                                       AS total_count
-                FROM metrics.get_milestone_completed_tests(
-                    input_group_id => ?,
-                    input_release_track_id => ?,
-                    input_milestone_id => ?
-                )
-                """.trimIndent(),
-                groupId, trackId, milestoneId
-            )
-        }.firstOrNull()
-            ?.takeIf { row -> (row["total_count"] as? Number)?.toInt()?.let { n -> n > 0 } == true }
-    }
-
-    override suspend fun getMilestoneChangeCoverageData(
+    override suspend fun getMilestoneImpactReport(
         groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
     ): Map<String, Any?>? = transaction {
         executeQueryReturnMap {
             append(
                 """
                 SELECT
-                    aggregated_change_probes_coverage_ratio,
-                    aggregated_change_methods_coverage_ratio,
-                    aggregated_tested_change_methods,
-                    aggregated_missed_change_methods,
-                    total_change_methods
+                    cov.aggregated_change_probes_coverage_ratio,
+                    cov.aggregated_change_methods_coverage_ratio,
+                    cov.aggregated_tested_change_methods,
+                    cov.aggregated_missed_change_methods,
+                    cov.total_change_methods,
+                    qg.impact_coverage_target_percentage          AS change_coverage_target_percentage,
+                    qg.impact_methods_coverage_target_percentage  AS change_methods_coverage_target_percentage,
+                    qg.impact_passed_tests_target_percentage      AS impacted_tests_passed_target_percentage,
+                    t.passed_count,
+                    t.failed_count,
+                    t.missed_count,
+                    t.total_count
                 FROM metrics.get_milestones_with_coverage(
                     input_group_id => ?,
                     input_release_track_id => ?,
                     input_milestone_id => ?,
                     input_baseline_milestone_id => ?
-                )
+                ) cov
+                LEFT JOIN config.milestone_quality_gates qg
+                    ON qg.group_id = ? AND qg.track_id = ? AND qg.milestone_id = ?
+                CROSS JOIN (
+                    SELECT
+                        COUNT(*) FILTER (WHERE ct.test_result = 'PASSED')::INT AS passed_count,
+                        COUNT(*) FILTER (WHERE ct.test_result = 'FAILED')::INT AS failed_count,
+                        COUNT(*) FILTER (WHERE ct.test_result IS NULL)::INT    AS missed_count,
+                        COUNT(*)::INT                                          AS total_count
+                    FROM metrics.get_milestone_impacted_tests(
+                        input_group_id => ?,
+                        input_release_track_id => ?,
+                        input_milestone_id => ?,
+                        input_baseline_milestone_id => ?
+                    ) it
+                    LEFT JOIN metrics.get_milestone_completed_tests(
+                        input_group_id => ?,
+                        input_release_track_id => ?,
+                        input_milestone_id => ?
+                    ) ct ON ct.test_project_id = it.test_project_id AND ct.test_definition_id = it.test_definition_id
+                ) t
                 """.trimIndent(),
-                groupId, trackId, milestoneId, baselineMilestoneId
-            )
-        }.firstOrNull()
-    }
-
-    override suspend fun getMilestoneImpactedTestCounts(
-        groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
-    ): Map<String, Any?>? = transaction {
-        executeQueryReturnMap {
-            append(
-                """
-                SELECT 
-                    COUNT(*) FILTER (WHERE ct.test_result = 'PASSED')::INT AS passed_count,
-                    COUNT(*) FILTER (WHERE ct.test_result = 'FAILED')::INT AS failed_count,
-                    COUNT(*) FILTER (WHERE ct.test_result IS NULL)::INT    AS missed_count,
-                    COUNT(*)::INT                                          AS total_count
-                """
-            )
-            append(
-                """
-                FROM metrics.get_milestone_impacted_tests(
-                    input_group_id => ?,
-                    input_release_track_id => ?,
-                    input_milestone_id => ?,
-                    input_baseline_milestone_id => ?
-                ) it
-                """,
-                groupId, trackId, milestoneId, baselineMilestoneId
-            )
-            append(
-                """
-                LEFT JOIN metrics.get_milestone_completed_tests(
-                    input_group_id => ?,
-                    input_release_track_id => ?,
-                    input_milestone_id => ?
-                ) ct ON ct.test_project_id = it.test_project_id AND ct.test_definition_id = it.test_definition_id 
-                """.trimIndent(),
-                groupId, trackId, milestoneId
+                groupId, trackId, milestoneId, baselineMilestoneId,
+                groupId, trackId, milestoneId,
+                groupId, trackId, milestoneId, baselineMilestoneId,
+                groupId, trackId, milestoneId,
             )
         }.firstOrNull()
     }
@@ -147,16 +139,24 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
         executeQueryReturnMap {
             append(
                 """
-                SELECT ma.*
+                SELECT
+                    ma.*,
+                    qg.code_coverage_target_percentage,
+                    qg.method_coverage_target_percentage,
+                    qg.tests_passed_target_percentage,
+                    qg.change_coverage_target_percentage,
+                    qg.change_methods_coverage_target_percentage,
+                    qg.impacted_tests_passed_target_percentage
                 FROM metrics.get_milestone_apps(
                     input_group_id              => ?,
                     input_release_track_id      => ?,
                     input_milestone_id          => ?,
                     input_baseline_milestone_id => ?
                 ) ma
+                LEFT JOIN config.app_quality_gates qg ON qg.group_id = ? AND qg.app_id = ma.app_id
                 ORDER BY $orderBy
                 """.trimIndent(),
-                groupId, trackId, milestoneId, baselineMilestoneId,
+                groupId, trackId, milestoneId, baselineMilestoneId, groupId,
             )
             appendOptional(" OFFSET ?", offset)
             appendOptional(" LIMIT ?", limit)

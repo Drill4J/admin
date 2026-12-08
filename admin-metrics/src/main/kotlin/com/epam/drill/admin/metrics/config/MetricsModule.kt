@@ -15,9 +15,7 @@
  */
 package com.epam.drill.admin.metrics.config
 
-import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
-import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.metrics.job.DeleteMetricsDataJob
 import com.epam.drill.admin.metrics.job.MetricsDataRetentionPolicyJob
 import com.epam.drill.admin.metrics.repository.BuildMetricsRepository
@@ -77,8 +75,6 @@ val metricsDIModule
             val drillConfig: ApplicationConfig = instance<Application>().environment.config.config("drill")
             ReleaseTrackMetricsServiceImpl(
                 milestoneMetricsRepository = instance(),
-                milestoneQualityGateRepository = instance<MilestoneQualityGateRepository>(),
-                appQualityGateRepository = instance<AppQualityGateRepository>(),
                 milestoneRepository = instance<MilestoneRepository>(),
                 metricsConfig = MetricsConfig(drillConfig.config("metrics")),
             )

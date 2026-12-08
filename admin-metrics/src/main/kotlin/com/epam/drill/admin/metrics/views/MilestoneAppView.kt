@@ -24,12 +24,12 @@ data class MilestoneAppView(
     val baselineBuildId: String?,
     val coverage: CoverageProbesView,
     val changeCoverage: ChangeCoverageProbesView?,
-    val overall: AppOverallGateStatusView,
-    val impact: AppOverallGateStatusView?,
+    val overall: AppGateStatusView,
+    val impact: AppGateStatusView?,
 )
 
 @Serializable
-data class AppOverallGateStatusView(
+data class AppGateStatusView(
     val isPassed: Boolean?,
     val codeCoveragePercentage: QualityGateCodeCoverageResult,
     val methodsCoverage: MethodsCoverageView,
