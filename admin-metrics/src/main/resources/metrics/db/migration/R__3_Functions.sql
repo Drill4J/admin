@@ -1830,3 +1830,201 @@ BEGIN
     ;
 END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get milestone apps with coverage, change coverage, and test results per app
+-- @param input_group_id: The group ID
+-- @param input_release_track_id: The release track ID
+-- @param input_milestone_id: The milestone ID whose apps are returned
+-- @param input_baseline_milestone_id: Optional baseline milestone on the same track; apps missing from it have no baseline
+-- @returns TABLE: One row per milestone app. Change and impacted-test columns are NULL when there is no baseline build
+-----------------------------------------------------------------
+DROP FUNCTION IF EXISTS metrics.get_milestone_apps CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_milestone_apps(
+    input_group_id VARCHAR,
+    input_release_track_id VARCHAR,
+    input_milestone_id VARCHAR,
+    input_baseline_milestone_id VARCHAR DEFAULT NULL
+)
+RETURNS TABLE (
+    app_id VARCHAR,
+    build_id VARCHAR,
+    baseline_build_id VARCHAR,
+
+    total_probes INT,
+    aggregated_covered_probes INT,
+    aggregated_probes_coverage_ratio FLOAT,
+
+    total_methods INT,
+    aggregated_tested_methods INT,
+    aggregated_missed_methods INT,
+    aggregated_methods_coverage_ratio FLOAT,
+
+    total_change_probes INT,
+    isolated_covered_change_probes INT,
+    aggregated_covered_change_probes INT,
+    aggregated_missed_change_probes INT,
+    aggregated_change_probes_coverage_ratio FLOAT,
+
+    total_change_methods INT,
+    aggregated_tested_change_methods INT,
+    aggregated_missed_change_methods INT,
+    aggregated_change_methods_coverage_ratio FLOAT,
+
+    passed_tests INT,
+    failed_tests INT,
+    total_tests INT,
+
+    impacted_passed_tests INT,
+    impacted_failed_tests INT,
+    impacted_missed_tests INT,
+    impacted_tests INT
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH
+    milestone_builds AS (
+        SELECT
+            ma.app_id,
+            ma.build_id,
+            (ma.milestone_id = input_milestone_id) AS is_target,
+            COALESCE(ma.milestone_id = input_baseline_milestone_id, FALSE) AS is_baseline
+        FROM config.milestone_apps ma
+        WHERE ma.group_id = input_group_id
+          AND ma.track_id = input_release_track_id
+          AND (ma.milestone_id = input_milestone_id OR ma.milestone_id = input_baseline_milestone_id)
+    ),
+    apps AS (
+        SELECT
+            t.app_id,
+            t.build_id,
+            b.build_id AS baseline_build_id
+        FROM milestone_builds t
+        LEFT JOIN milestone_builds b ON b.app_id = t.app_id AND b.is_baseline
+        WHERE t.is_target
+    ),
+    build_arrays AS (
+        SELECT
+            ARRAY_AGG(mb.build_id) FILTER (WHERE mb.is_target)::VARCHAR[]   AS build_ids,
+            ARRAY_AGG(mb.build_id) FILTER (WHERE mb.is_baseline)::VARCHAR[] AS baseline_build_ids
+        FROM milestone_builds mb
+    ),
+    coverage AS (
+        SELECT
+            bc.app_id,
+            bc.build_id,
+            bc.total_probes,
+            bc.aggregated_covered_probes,
+            bc.aggregated_probes_coverage_ratio,
+            bc.total_methods,
+            bc.aggregated_tested_methods,
+            bc.aggregated_missed_methods,
+            bc.aggregated_methods_coverage_ratio,
+            bc.total_change_probes,
+            bc.isolated_covered_change_probes,
+            bc.aggregated_covered_change_probes,
+            bc.aggregated_missed_change_probes,
+            bc.aggregated_change_probes_coverage_ratio,
+            bc.total_change_methods,
+            bc.aggregated_tested_change_methods,
+            bc.aggregated_missed_change_methods,
+            bc.aggregated_change_methods_coverage_ratio
+        FROM build_arrays ba
+        CROSS JOIN LATERAL metrics.get_builds_with_coverage_v3(
+            input_build_ids                 := ba.build_ids,
+            input_baseline_build_ids        := ba.baseline_build_ids
+        ) bc
+    ),
+    completed AS (
+        SELECT DISTINCT ON (a.app_id, tl.test_project_id, tl.test_definition_id)
+            a.app_id,
+            tl.test_project_id,
+            tl.test_definition_id,
+            tl.test_result
+        FROM apps a
+        JOIN metrics.test_session_builds tsb ON tsb.group_id = input_group_id AND tsb.build_id = a.build_id
+        JOIN metrics.test_launches tl ON tl.group_id = tsb.group_id AND tl.test_session_id = tsb.test_session_id
+        ORDER BY a.app_id, tl.test_project_id, tl.test_definition_id, tl.created_at DESC
+    ),
+    test_counts AS (
+        SELECT
+            c.app_id,
+            COUNT(*) FILTER (WHERE c.test_result = 'PASSED')::INT AS passed_tests,
+            COUNT(*) FILTER (WHERE c.test_result = 'FAILED')::INT AS failed_tests,
+            COUNT(*)::INT                                         AS total_tests
+        FROM completed c
+        GROUP BY c.app_id
+    ),
+    impacted AS (
+        SELECT DISTINCT
+            ch.app_id,
+            tc.test_project_id,
+            tc.test_definition_id
+        FROM metrics.get_milestone_changes(
+            input_group_id              => input_group_id,
+            input_release_track_id      => input_release_track_id,
+            input_milestone_id          => input_milestone_id,
+            input_baseline_milestone_id => input_baseline_milestone_id,
+            include_deleted             => true,
+            include_equal               => false
+        ) ch
+        JOIN metrics.test_to_code_mapping tc ON tc.group_id = ch.group_id
+            AND tc.app_id = ch.app_id
+            AND tc.signature = ch.signature
+        WHERE input_baseline_milestone_id IS NOT NULL
+    ),
+    impacted_counts AS (
+        SELECT
+            i.app_id,
+            COUNT(*) FILTER (WHERE c.test_result = 'PASSED')::INT  AS impacted_passed_tests,
+            COUNT(*) FILTER (WHERE c.test_result = 'FAILED')::INT  AS impacted_failed_tests,
+            COUNT(*) FILTER (WHERE c.test_result IS NULL)::INT     AS impacted_missed_tests,
+            COUNT(*)::INT                                          AS impacted_tests
+        FROM impacted i
+        LEFT JOIN completed c ON c.app_id = i.app_id
+            AND c.test_project_id = i.test_project_id
+            AND c.test_definition_id = i.test_definition_id
+        GROUP BY i.app_id
+    )
+    SELECT
+        a.app_id::VARCHAR,
+        a.build_id::VARCHAR,
+        a.baseline_build_id::VARCHAR,
+
+        cov.total_probes::INT,
+        cov.aggregated_covered_probes::INT,
+        cov.aggregated_probes_coverage_ratio::FLOAT,
+
+        cov.total_methods::INT,
+        cov.aggregated_tested_methods::INT,
+        cov.aggregated_missed_methods::INT,
+        cov.aggregated_methods_coverage_ratio::FLOAT,
+
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.total_change_probes END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.isolated_covered_change_probes END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_covered_change_probes END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_missed_change_probes END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_change_probes_coverage_ratio END::FLOAT,
+
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.total_change_methods END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_tested_change_methods END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_missed_change_methods END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN cov.aggregated_change_methods_coverage_ratio END::FLOAT,
+
+        tcn.passed_tests::INT,
+        tcn.failed_tests::INT,
+        tcn.total_tests::INT,
+
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_passed_tests, 0) END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_failed_tests, 0) END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_missed_tests, 0) END::INT,
+        CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_tests, 0) END::INT
+    FROM apps a
+    LEFT JOIN coverage cov ON cov.app_id = a.app_id
+        AND cov.build_id = a.build_id
+    LEFT JOIN test_counts tcn ON tcn.app_id = a.app_id
+    LEFT JOIN impacted_counts ic ON ic.app_id = a.app_id
+    ;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;

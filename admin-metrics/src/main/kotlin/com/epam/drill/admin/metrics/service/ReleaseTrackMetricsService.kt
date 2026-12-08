@@ -15,7 +15,10 @@
  */
 package com.epam.drill.admin.metrics.service
 
+import com.epam.drill.admin.metrics.models.SortOrder
+import com.epam.drill.admin.metrics.views.MilestoneAppView
 import com.epam.drill.admin.metrics.views.MilestoneReportView
+import com.epam.drill.admin.metrics.views.PagedList
 
 interface ReleaseTrackMetricsService {
     suspend fun getMilestoneOverallReport(
@@ -30,4 +33,15 @@ interface ReleaseTrackMetricsService {
         milestoneId: String,
         baselineMilestoneId: String?,
     ): MilestoneReportView
+
+    suspend fun getMilestoneApps(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+        sortBy: String?,
+        sortOrder: SortOrder?,
+        page: Int?,
+        pageSize: Int?,
+    ): PagedList<MilestoneAppView>
 }

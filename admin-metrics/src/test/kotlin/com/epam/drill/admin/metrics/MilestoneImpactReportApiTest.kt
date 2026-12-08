@@ -167,9 +167,9 @@ private fun HttpClient.initImpactConfig(
         putMilestoneImpactQualityGate(
             testGroup, testTrack, currentMilestone,
             ImpactQualityGateTargets(
-                coverageTargetPercentage = coverageTarget?.toDouble(),
-                methodsCoverageTargetPercentage = methodsTarget?.toDouble(),
-                passedTestsTargetPercentage = testsTarget?.toDouble(),
+                changeCodeCoverageTargetPercentage = coverageTarget?.toDouble(),
+                changeMethodsCoverageTargetPercentage = methodsTarget?.toDouble(),
+                impactedPassedTestsTargetPercentage = testsTarget?.toDouble(),
             )
         )
     }

@@ -13,13 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.epam.drill.admin.config.model
+package com.epam.drill.admin.metrics.views
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class AppQualityGateCount(
-    val passing: Int?,
-    val unset: Int,
-    val total: Int
+data class BuildReportView(
+    val appId: String,
+    val buildId: String?,
+    val baselineBuildId: String?,
+    val status: QualityGateStatus,
+    val codeCoveragePercentage: QualityGateCodeCoverageResult? = null,
+    val methodsCoverage: QualityGateMethodCoverageResult? = null,
+    val passedTests: QualityGateTestsResult? = null,
 )

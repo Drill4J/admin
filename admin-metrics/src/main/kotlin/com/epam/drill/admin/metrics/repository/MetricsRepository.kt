@@ -622,6 +622,19 @@ interface MetricsRepository {
         groupId: String, trackId: String, milestoneId: String, baselineMilestoneId: String,
     ): Map<String, Any?>?
 
+    suspend fun getMilestoneApps(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+        sortBy: String?,
+        sortOrder: SortOrder?,
+        offset: Int?,
+        limit: Int?,
+    ): List<Map<String, Any?>>
+
+    suspend fun getMilestoneAppsCount(groupId: String, trackId: String, milestoneId: String): Long
+
     suspend fun deleteAllAppDataByAppId(groupId: String, appId: String)
     suspend fun deleteAllBuildDataByBuildId(groupId: String, appId: String, buildId: String)
     suspend fun deleteAllTestDataByTestSessionId(groupId: String, testProjectId: String?, testSessionId: String)

@@ -134,7 +134,7 @@ private fun HttpClient.initMilestoneConfig(
         putMilestoneOverallQualityGate(
             testGroup, testTrack, testMilestone,
             OverallQualityGateTargets(
-                coverageTargetPercentage = coverageTarget?.toDouble(),
+                codeCoverageTargetPercentage = coverageTarget?.toDouble(),
                 methodsCoverageTargetPercentage = methodsTarget?.toDouble(),
                 passedTestsTargetPercentage = testsTarget?.toDouble(),
             )

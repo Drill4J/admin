@@ -17,11 +17,11 @@ package com.epam.drill.admin.config
 
 import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
-import com.epam.drill.admin.config.repository.MilestoneQualityGateTargetRepository
+import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRepository
 import com.epam.drill.admin.config.repository.impl.AppQualityGateRepositoryImpl
 import com.epam.drill.admin.config.repository.impl.MilestoneRepositoryImpl
-import com.epam.drill.admin.config.repository.impl.MilestoneQualityGateTargetRepositoryImpl
+import com.epam.drill.admin.config.repository.impl.MilestoneQualityGateRepositoryImpl
 import com.epam.drill.admin.config.repository.impl.ReleaseTrackRepositoryImpl
 import com.epam.drill.admin.config.service.ConfigService
 import com.epam.drill.admin.config.service.impl.ConfigServiceImpl
@@ -34,13 +34,13 @@ val configDIModule
     get() = DI.Module("config") {
         bind<ReleaseTrackRepository>() with singleton { ReleaseTrackRepositoryImpl() }
         bind<MilestoneRepository>() with singleton { MilestoneRepositoryImpl() }
-        bind<MilestoneQualityGateTargetRepository>() with singleton { MilestoneQualityGateTargetRepositoryImpl() }
+        bind<MilestoneQualityGateRepository>() with singleton { MilestoneQualityGateRepositoryImpl() }
         bind<AppQualityGateRepository>() with singleton { AppQualityGateRepositoryImpl() }
         bind<ConfigService>() with singleton {
             ConfigServiceImpl(
                 releaseTrackRepository = instance(),
                 milestoneRepository = instance(),
-                milestoneQualityGateTargetRepository = instance(),
+                milestoneQualityGateRepository = instance(),
                 appQualityGateRepository = instance()
             )
         }

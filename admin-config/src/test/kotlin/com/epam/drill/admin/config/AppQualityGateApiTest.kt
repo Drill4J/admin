@@ -62,14 +62,14 @@ class AppQualityGateApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     fun `given saved overall targets, put and get overall roundtrip works`(): Unit = runBlocking {
         client.put("groups/$GROUP/apps/$APP/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"codeCoveragePercentage": 70.0, "methodCoveragePercentage": 65.0, "testsPassedPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
 
         val body = client.get("groups/$GROUP/apps/$APP/quality-gates/overall").bodyAsText()
         assertJsonEquals(
-            """{"data": {"codeCoveragePercentage": 70.0, "methodCoveragePercentage": 65.0, "testsPassedPercentage": 80.0}}""",
+            """{"data": {"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}}""",
             body
         )
     }
@@ -78,16 +78,16 @@ class AppQualityGateApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     fun `given saved overall targets, put with null field clears that target`(): Unit = runBlocking {
         client.put("groups/$GROUP/apps/$APP/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"codeCoveragePercentage": 70.0, "methodCoveragePercentage": 65.0, "testsPassedPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }
         client.put("groups/$GROUP/apps/$APP/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"codeCoveragePercentage": 70.0, "methodCoveragePercentage": null, "testsPassedPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": null, "passedTestsTargetPercentage": 80.0}""")
         }
 
         val body = client.get("groups/$GROUP/apps/$APP/quality-gates/overall").bodyAsText()
         assertJsonEquals(
-            """{"data": {"codeCoveragePercentage": 70.0, "methodCoveragePercentage": null, "testsPassedPercentage": 80.0}}""",
+            """{"data": {"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": null, "passedTestsTargetPercentage": 80.0}}""",
             body
         )
     }
@@ -96,11 +96,11 @@ class AppQualityGateApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     fun `given saved overall targets, put impact targets does not overwrite overall`(): Unit = runBlocking {
         client.put("groups/$GROUP/apps/$APP/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"codeCoveragePercentage": 70.0, "methodCoveragePercentage": 65.0, "testsPassedPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }
         client.put("groups/$GROUP/apps/$APP/quality-gates/impact") {
             contentType(ContentType.Application.Json)
-            setBody("""{"changeCoveragePercentage": 75.0, "changeMethodsCoveragePercentage": 70.0, "impactedTestsPassedPercentage": 85.0}""")
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
@@ -120,11 +120,11 @@ class AppQualityGateApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     fun `given saved impact targets, put overall targets does not overwrite impact`(): Unit = runBlocking {
         client.put("groups/$GROUP/apps/$APP/quality-gates/impact") {
             contentType(ContentType.Application.Json)
-            setBody("""{"changeCoveragePercentage": 75.0, "changeMethodsCoveragePercentage": 70.0, "impactedTestsPassedPercentage": 85.0}""")
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
         }
         client.put("groups/$GROUP/apps/$APP/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"codeCoveragePercentage": 70.0, "methodCoveragePercentage": 65.0, "testsPassedPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
@@ -142,14 +142,14 @@ class AppQualityGateApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     fun `given saved impact targets, put and get impact roundtrip works`(): Unit = runBlocking {
         client.put("groups/$GROUP/apps/$APP/quality-gates/impact") {
             contentType(ContentType.Application.Json)
-            setBody("""{"changeCoveragePercentage": 75.0, "changeMethodsCoveragePercentage": 70.0, "impactedTestsPassedPercentage": 85.0}""")
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
 
         val body = client.get("groups/$GROUP/apps/$APP/quality-gates/impact").bodyAsText()
         assertJsonEquals(
-            """{"data": {"changeCoveragePercentage": 75.0, "changeMethodsCoveragePercentage": 70.0, "impactedTestsPassedPercentage": 85.0}}""",
+            """{"data": {"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}}""",
             body
         )
     }

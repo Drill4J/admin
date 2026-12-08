@@ -3213,6 +3213,57 @@ class MetricsRepositoryImpl : MetricsRepository {
         }.firstOrNull()
     }
 
+    override suspend fun getMilestoneApps(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+        sortBy: String?,
+        sortOrder: SortOrder?,
+        offset: Int?,
+        limit: Int?,
+    ): List<Map<String, Any?>> = transaction {
+        val orderBy = if (sortBy == null) {
+            "ma.app_id ASC"
+        } else {
+            "ma.$sortBy ${sqlSortDirection(sortOrder)} NULLS LAST, ma.app_id ASC"
+        }
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT ma.*
+                FROM metrics.get_milestone_apps(
+                    input_group_id              => ?,
+                    input_release_track_id      => ?,
+                    input_milestone_id          => ?,
+                    input_baseline_milestone_id => ?
+                ) ma
+                ORDER BY $orderBy
+                """.trimIndent(),
+                groupId, trackId, milestoneId, baselineMilestoneId,
+            )
+            appendOptional(" OFFSET ?", offset)
+            appendOptional(" LIMIT ?", limit)
+        }
+    }
+
+    override suspend fun getMilestoneAppsCount(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): Long = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT COUNT(*) AS total
+                FROM config.milestone_apps ma
+                WHERE ma.group_id = ? AND ma.track_id = ? AND ma.milestone_id = ?
+                """.trimIndent(),
+                groupId, trackId, milestoneId,
+            )
+        }.firstOrNull()?.get("total")?.let { (it as? Number)?.toLong() } ?: 0L
+    }
+
     override suspend fun deleteAllAppDataByAppId(
         groupId: String,
         appId: String,

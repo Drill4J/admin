@@ -23,7 +23,6 @@ import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
 import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
 import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
-import com.epam.drill.admin.metrics.views.MilestoneAppView
 import com.epam.drill.admin.metrics.views.MilestoneReportView
 import com.epam.drill.admin.metrics.views.MilestoneTestProjectView
 import com.epam.drill.admin.metrics.views.PagedList
@@ -121,8 +120,19 @@ fun Route.getMilestoneImpactReport() {
 }
 
 fun Route.getMilestoneApps() {
-    get<MilestoneApps> { _ ->
-        val data: PagedList<MilestoneAppView> = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneApps> { params ->
+        val data = metricsService.getMilestoneApps(
+            groupId             = params.parent.groupId,
+            trackId             = params.parent.trackId,
+            milestoneId         = params.parent.milestoneId,
+            baselineMilestoneId = params.baselineMilestoneId,
+            sortBy              = params.sortBy,
+            sortOrder           = params.sortOrder,
+            page                = params.page,
+            pageSize            = params.pageSize,
+        )
         call.respond(HttpStatusCode.OK, PagedDataResponse(data.items, Paging(data.page, data.pageSize, data.total)))
     }
 }

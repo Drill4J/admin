@@ -5403,7 +5403,7 @@ components:
     OverallQualityGateTargets:
       type: object
       properties:
-        coverageTargetPercentage:
+        codeCoverageTargetPercentage:
           type: number
           format: double
           nullable: true
@@ -5418,7 +5418,22 @@ components:
     ImpactQualityGateTargets:
       type: object
       properties:
-        coverageTargetPercentage:
+        changeCodeCoverageTargetPercentage:
+          type: number
+          format: double
+          nullable: true
+        changeMethodsCoverageTargetPercentage:
+          type: number
+          format: double
+          nullable: true
+        impactedPassedTestsTargetPercentage:
+          type: number
+          format: double
+          nullable: true
+    AppOverallGateTargets:
+      type: object
+      properties:
+        codeCoverageTargetPercentage:
           type: number
           format: double
           nullable: true
@@ -5430,33 +5445,18 @@ components:
           type: number
           format: double
           nullable: true
-    AppOverallGateTargets:
-      type: object
-      properties:
-        codeCoveragePercentage:
-          type: number
-          format: double
-          nullable: true
-        methodCoveragePercentage:
-          type: number
-          format: double
-          nullable: true
-        testsPassedPercentage:
-          type: number
-          format: double
-          nullable: true
     AppImpactGateTargets:
       type: object
       properties:
-        changeCoveragePercentage:
+        changeCodeCoverageTargetPercentage:
           type: number
           format: double
           nullable: true
-        changeMethodsCoveragePercentage:
+        changeMethodsCoverageTargetPercentage:
           type: number
           format: double
           nullable: true
-        impactedTestsPassedPercentage:
+        impactedPassedTestsTargetPercentage:
           type: number
           format: double
 

@@ -20,7 +20,6 @@ import com.epam.drill.admin.common.config.PagedDataResponse
 import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Groups
 import com.epam.drill.admin.metrics.service.AppsMetricsService
-import com.epam.drill.admin.metrics.views.AppReportView
 import com.epam.drill.admin.metrics.views.PagedList
 import io.ktor.http.*
 import io.ktor.resources.*
@@ -85,12 +84,6 @@ class Apps(val parent: Groups.GroupId) {
             val testProjectIds: List<String> = emptyList(),
             val size: Int? = null,
         )
-
-        @Resource("/overall-report")
-        class OverallReport(val parent: AppId)
-
-        @Resource("/impact-report")
-        class ImpactReport(val parent: AppId)
     }
 }
 
@@ -101,8 +94,6 @@ fun Route.appsRoutes() {
     getAppTestTags()
     getAppCoverageTrends()
     getAppChangesTrends()
-    getAppOverallReport()
-    getAppImpactReport()
     buildsRoutes()
 }
 
@@ -195,20 +186,6 @@ fun Route.getAppChangesTrends() {
             size = params.size,
         )
         this.call.respond(HttpStatusCode.OK, ApiResponse(data))
-    }
-}
-
-fun Route.getAppOverallReport() {
-    get<Apps.AppId.OverallReport> { _ ->
-        val data: AppReportView = TODO("Not yet implemented")
-        call.respond(HttpStatusCode.OK, ApiResponse(data))
-    }
-}
-
-fun Route.getAppImpactReport() {
-    get<Apps.AppId.ImpactReport> { _ ->
-        val data: AppReportView = TODO("Not yet implemented")
-        call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 

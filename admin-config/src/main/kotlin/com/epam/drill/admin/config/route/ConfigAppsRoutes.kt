@@ -17,8 +17,8 @@ package com.epam.drill.admin.config.route
 
 import com.epam.drill.admin.common.config.ApiResponse
 import com.epam.drill.admin.common.route.Apps
-import com.epam.drill.admin.config.model.AppImpactGateTargets
-import com.epam.drill.admin.config.model.AppOverallGateTargets
+import com.epam.drill.admin.config.model.ImpactQualityGateTargets
+import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.service.ConfigService
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
@@ -48,7 +48,7 @@ fun Route.configAppsRoutes() {
     }
 
     put<AppQualityGates.Overall> { params ->
-        val targets = call.receive<AppOverallGateTargets>()
+        val targets = call.receive<OverallQualityGateTargets>()
         configService.saveAppOverallTargets(params.parent.parent.groupId, params.parent.parent.appId, targets)
         call.respond(HttpStatusCode.OK, ApiResponse(null))
     }
@@ -59,7 +59,7 @@ fun Route.configAppsRoutes() {
     }
 
     put<AppQualityGates.Impact> { params ->
-        val targets = call.receive<AppImpactGateTargets>()
+        val targets = call.receive<ImpactQualityGateTargets>()
         configService.saveAppImpactTargets(params.parent.parent.groupId, params.parent.parent.appId, targets)
         call.respond(HttpStatusCode.OK, ApiResponse(null))
     }

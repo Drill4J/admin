@@ -25,6 +25,7 @@ import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.metrics.route.Apps.AppId
 import com.epam.drill.admin.metrics.service.AppsMetricsService
+import com.epam.drill.admin.metrics.views.BuildReportView
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
@@ -219,6 +220,12 @@ class Builds(val parent: AppId) {
                 val baselineBuildId: String? = null,
             )
         }
+
+        @Resource("/overall-report")
+        class OverallReport(val parent: AppId)
+
+        @Resource("/impact-report")
+        class ImpactReport(val parent: AppId)
     }
 }
 
@@ -285,6 +292,8 @@ fun Route.buildsRoutes() {
     postImpactedTests()
     getImpactedMethods()
     postImpactedMethods()
+    getBuildOverallReport()
+    getBuildImpactReport()
 }
 
 fun Route.getBuildTestSessions() {
@@ -740,4 +749,18 @@ private suspend fun getImpactedMethods(
         page = filters.page,
         pageSize = filters.pageSize,
     )
+}
+
+fun Route.getBuildOverallReport() {
+    get<Builds.BuildId.OverallReport> { _ ->
+        val data: BuildReportView = TODO("Not yet implemented")
+        call.respond(HttpStatusCode.OK, ApiResponse(data))
+    }
+}
+
+fun Route.getBuildImpactReport() {
+    get<Builds.BuildId.ImpactReport> { _ ->
+        val data: BuildReportView = TODO("Not yet implemented")
+        call.respond(HttpStatusCode.OK, ApiResponse(data))
+    }
 }

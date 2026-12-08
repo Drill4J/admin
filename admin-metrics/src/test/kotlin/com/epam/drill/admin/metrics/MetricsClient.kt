@@ -15,8 +15,6 @@
  */
 package com.epam.drill.admin.metrics
 
-import com.epam.drill.admin.config.model.AppImpactGateTargets
-import com.epam.drill.admin.config.model.AppOverallGateTargets
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.MilestoneAppInput
 import com.epam.drill.admin.config.model.MilestonePayload
@@ -259,7 +257,7 @@ suspend fun HttpClient.getAppOverallQualityGate(
 suspend fun HttpClient.putAppOverallQualityGate(
     groupId: String,
     appId: String,
-    targets: AppOverallGateTargets,
+    targets: OverallQualityGateTargets,
 ): HttpResponse {
     return put("/groups/${groupId}/apps/${appId}/quality-gates/overall") {
         contentType(ContentType.Application.Json)
@@ -277,7 +275,7 @@ suspend fun HttpClient.getAppImpactQualityGate(
 suspend fun HttpClient.putAppImpactQualityGate(
     groupId: String,
     appId: String,
-    targets: AppImpactGateTargets,
+    targets: ImpactQualityGateTargets,
 ): HttpResponse {
     return put("/groups/${groupId}/apps/${appId}/quality-gates/impact") {
         contentType(ContentType.Application.Json)

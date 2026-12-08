@@ -18,13 +18,13 @@ package com.epam.drill.admin.config.repository.impl
 import com.epam.drill.admin.config.ConfigDatabaseConfig
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
-import com.epam.drill.admin.config.repository.MilestoneQualityGateTargetRepository
+import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
 import com.epam.drill.admin.config.table.MilestoneQualityGateTable
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
 
-class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepository {
+class MilestoneQualityGateRepositoryImpl : MilestoneQualityGateRepository {
 
     override fun upsertOverall(
         groupId: String,
@@ -45,7 +45,7 @@ class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepos
             it[this.groupId] = groupId
             it[this.trackId] = trackId
             it[this.milestoneId] = milestoneId
-            it[overallCoverageTarget] = targets.coverageTargetPercentage?.toBigDecimal()
+            it[overallCoverageTarget] = targets.codeCoverageTargetPercentage?.toBigDecimal()
             it[overallMethodsCoverageTarget] = targets.methodsCoverageTargetPercentage?.toBigDecimal()
             it[overallPassedTestsTarget] = targets.passedTestsTargetPercentage?.toBigDecimal()
         }
@@ -70,9 +70,9 @@ class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepos
             it[this.groupId] = groupId
             it[this.trackId] = trackId
             it[this.milestoneId] = milestoneId
-            it[impactCoverageTarget] = targets.coverageTargetPercentage?.toBigDecimal()
-            it[impactMethodsCoverageTarget] = targets.methodsCoverageTargetPercentage?.toBigDecimal()
-            it[impactPassedTestsTarget] = targets.passedTestsTargetPercentage?.toBigDecimal()
+            it[impactCoverageTarget] = targets.changeCodeCoverageTargetPercentage?.toBigDecimal()
+            it[impactMethodsCoverageTarget] = targets.changeMethodsCoverageTargetPercentage?.toBigDecimal()
+            it[impactPassedTestsTarget] = targets.impactedPassedTestsTargetPercentage?.toBigDecimal()
         }
     }
 
@@ -90,7 +90,7 @@ class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepos
             .firstOrNull()
             ?.let { row ->
                 OverallQualityGateTargets(
-                    coverageTargetPercentage = row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble(),
+                    codeCoverageTargetPercentage = row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble(),
                     methodsCoverageTargetPercentage = row[MilestoneQualityGateTable.overallMethodsCoverageTarget]?.toDouble(),
                     passedTestsTargetPercentage = row[MilestoneQualityGateTable.overallPassedTestsTarget]?.toDouble(),
                 )
@@ -111,9 +111,9 @@ class MilestoneQualityGateTargetRepositoryImpl : MilestoneQualityGateTargetRepos
             .firstOrNull()
             ?.let { row ->
                 ImpactQualityGateTargets(
-                    coverageTargetPercentage = row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble(),
-                    methodsCoverageTargetPercentage = row[MilestoneQualityGateTable.impactMethodsCoverageTarget]?.toDouble(),
-                    passedTestsTargetPercentage = row[MilestoneQualityGateTable.impactPassedTestsTarget]?.toDouble(),
+                    changeCodeCoverageTargetPercentage = row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble(),
+                    changeMethodsCoverageTargetPercentage = row[MilestoneQualityGateTable.impactMethodsCoverageTarget]?.toDouble(),
+                    impactedPassedTestsTargetPercentage = row[MilestoneQualityGateTable.impactPassedTestsTarget]?.toDouble(),
                 )
             }
     }

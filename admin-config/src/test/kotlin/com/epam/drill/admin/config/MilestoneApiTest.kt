@@ -40,6 +40,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val GROUP = "test-group"
@@ -162,7 +163,7 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
 
         client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"coverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
@@ -184,11 +185,11 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
 
         client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/overall") {
             contentType(ContentType.Application.Json)
-            setBody("""{"coverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
         }
         client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/impact") {
             contentType(ContentType.Application.Json)
-            setBody("""{"coverageTargetPercentage": 75.0, "methodsCoverageTargetPercentage": 70.0, "passedTestsTargetPercentage": 85.0}""")
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
         }
@@ -199,6 +200,81 @@ class MilestoneApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
                 .single()
             assertEquals(70.0, row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble())
             assertEquals(75.0, row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble())
+        }
+    }
+
+    @Test
+    fun `given saved overall targets, put with null field clears that target`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertMilestone(GROUP, TRACK, MILESTONE)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/overall") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
+        }
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/overall") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": null, "passedTestsTargetPercentage": 80.0}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val row = MilestoneQualityGateTable.selectAll()
+                .where { MilestoneQualityGateTable.milestoneId eq MILESTONE }
+                .single()
+            assertEquals(70.0, row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble())
+            assertNull(row[MilestoneQualityGateTable.overallMethodsCoverageTarget])
+            assertEquals(80.0, row[MilestoneQualityGateTable.overallPassedTestsTarget]?.toDouble())
+        }
+    }
+
+    @Test
+    fun `given saved impact targets, put overall targets does not overwrite impact`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertMilestone(GROUP, TRACK, MILESTONE)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/impact") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
+        }
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/overall") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"codeCoverageTargetPercentage": 70.0, "methodsCoverageTargetPercentage": 65.0, "passedTestsTargetPercentage": 80.0}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val row = MilestoneQualityGateTable.selectAll()
+                .where { MilestoneQualityGateTable.milestoneId eq MILESTONE }
+                .single()
+            assertEquals(70.0, row[MilestoneQualityGateTable.overallCoverageTarget]?.toDouble())
+            assertEquals(75.0, row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble())
+            assertEquals(70.0, row[MilestoneQualityGateTable.impactMethodsCoverageTarget]?.toDouble())
+            assertEquals(85.0, row[MilestoneQualityGateTable.impactPassedTestsTarget]?.toDouble())
+        }
+    }
+
+    @Test
+    fun `given track and milestone, put impact quality gate targets saves them to database`(): Unit = runBlocking {
+        insertTrack(GROUP, TRACK)
+        insertMilestone(GROUP, TRACK, MILESTONE)
+
+        client.put("groups/$GROUP/release-tracks/$TRACK/milestones/$MILESTONE/quality-gates/impact") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"changeCodeCoverageTargetPercentage": 75.0, "changeMethodsCoverageTargetPercentage": 70.0, "impactedPassedTestsTargetPercentage": 85.0}""")
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+        }
+
+        transaction {
+            val row = MilestoneQualityGateTable.selectAll()
+                .where { MilestoneQualityGateTable.milestoneId eq MILESTONE }
+                .single()
+            assertEquals(75.0, row[MilestoneQualityGateTable.impactCoverageTarget]?.toDouble())
+            assertEquals(70.0, row[MilestoneQualityGateTable.impactMethodsCoverageTarget]?.toDouble())
+            assertEquals(85.0, row[MilestoneQualityGateTable.impactPassedTestsTarget]?.toDouble())
         }
     }
 

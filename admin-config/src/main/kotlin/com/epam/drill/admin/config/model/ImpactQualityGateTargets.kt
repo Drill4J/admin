@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ImpactQualityGateTargets(
-    val coverageTargetPercentage: Double?,
-    val methodsCoverageTargetPercentage: Double?,
-    val passedTestsTargetPercentage: Double?
+    val changeCodeCoverageTargetPercentage: Double?,
+    val changeMethodsCoverageTargetPercentage: Double?,
+    val impactedPassedTestsTargetPercentage: Double?
 )

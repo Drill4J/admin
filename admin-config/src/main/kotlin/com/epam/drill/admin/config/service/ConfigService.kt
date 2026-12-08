@@ -15,9 +15,6 @@
  */
 package com.epam.drill.admin.config.service
 
-import com.epam.drill.admin.config.model.AppImpactGateTargets
-import com.epam.drill.admin.config.model.AppOverallGateTargets
-import com.epam.drill.admin.config.model.AppQualityGateCount
 import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.MilestoneListItem
 import com.epam.drill.admin.config.model.MilestonePayload
@@ -41,8 +38,8 @@ interface ConfigService {
         milestoneId: String,
         targets: ImpactQualityGateTargets
     )
-    suspend fun getAppOverallTargets(groupId: String, appId: String): AppOverallGateTargets
-    suspend fun saveAppOverallTargets(groupId: String, appId: String, targets: AppOverallGateTargets)
-    suspend fun getAppImpactTargets(groupId: String, appId: String): AppImpactGateTargets
-    suspend fun saveAppImpactTargets(groupId: String, appId: String, targets: AppImpactGateTargets)
+    suspend fun getAppOverallTargets(groupId: String, appId: String): OverallQualityGateTargets?
+    suspend fun saveAppOverallTargets(groupId: String, appId: String, targets: OverallQualityGateTargets)
+    suspend fun getAppImpactTargets(groupId: String, appId: String): ImpactQualityGateTargets?
+    suspend fun saveAppImpactTargets(groupId: String, appId: String, targets: ImpactQualityGateTargets)
 }

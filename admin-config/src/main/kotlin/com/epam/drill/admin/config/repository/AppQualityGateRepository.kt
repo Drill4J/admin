@@ -15,18 +15,12 @@
  */
 package com.epam.drill.admin.config.repository
 
-import com.epam.drill.admin.config.model.AppImpactGateTargets
-import com.epam.drill.admin.config.model.AppOverallGateTargets
+import com.epam.drill.admin.config.model.ImpactQualityGateTargets
+import com.epam.drill.admin.config.model.OverallQualityGateTargets
 
 interface AppQualityGateRepository {
-    fun getOverall(groupId: String, appId: String): AppOverallGateTargets
-    fun upsertOverall(groupId: String, appId: String, targets: AppOverallGateTargets)
-    fun getImpact(groupId: String, appId: String): AppImpactGateTargets
-    fun upsertImpact(groupId: String, appId: String, targets: AppImpactGateTargets)
-    /** Count of apps that have all three overall targets set (non-null). */
-    fun countAppsWithAllOverallTargets(groupId: String): Int
-    /** Count of apps that have all three impact targets set (non-null). */
-    fun countAppsWithAllImpactTargets(groupId: String): Int
-    /** Count of distinct app_ids across all builds for the group. */
-    fun countTotalApps(groupId: String): Int
+    fun getOverall(groupId: String, appId: String): OverallQualityGateTargets?
+    fun upsertOverall(groupId: String, appId: String, targets: OverallQualityGateTargets)
+    fun getImpact(groupId: String, appId: String): ImpactQualityGateTargets?
+    fun upsertImpact(groupId: String, appId: String, targets: ImpactQualityGateTargets)
 }
