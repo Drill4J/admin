@@ -72,7 +72,7 @@ internal fun impactMethodCoverage(row: Map<String, Any?>, target: Double?): Qual
 internal fun overallTestsResult(row: Map<String, Any?>, target: Double?): QualityGateTestsResult {
     val total = row.intValue("total_count")
     val passed = row.intValue("passed_count")
-    val pct = if (total > 0) passed.toDouble() / total * 100.0 else null
+    val pct = calcPercentage(passed, total)
     return QualityGateTestsResult(
         valuePercentage = pct,
         targetPercentage = target,
@@ -87,7 +87,7 @@ internal fun impactTestsResult(row: Map<String, Any?>, target: Double?): Quality
     val total = row.intValue("total_count")
     val passed = row.intValue("passed_count")
     return QualityGateTestsResult(
-        valuePercentage = if (total > 0) passed.toDouble() / total * 100.0 else null,
+        valuePercentage = calcPercentage(passed, total),
         targetPercentage = target,
         isPassed = testsPassed(passed, total, target),
         passedCount = passed,
@@ -257,11 +257,17 @@ internal fun testTypesChartView(
 ) = TestTypesChartView(
     probesCovered = coveredProbes,
     probesTotal = totalProbes,
+    valuePercentage = calcPercentage(coveredProbes, totalProbes),
     byTestType = rows.map { row ->
+        val covered = row.intValue(coveredColumn)
         TestTypeEntry(
             testType = row["test_type"] as String,
-            probesCovered = row.intValue(coveredColumn),
+            probesCovered = covered,
             probesTotal = totalProbes,
+            valuePercentage = calcPercentage(covered, totalProbes),
         )
     },
 )
+
+internal fun calcPercentage(covered: Int, total: Int): Double? =
+    if (total > 0) covered.toDouble() / total * 100.0 else null

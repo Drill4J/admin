@@ -21,6 +21,7 @@ import kotlinx.serialization.Serializable
 data class TestTypesChartView(
     val probesCovered: Int,
     val probesTotal: Int,
+    val valuePercentage: Double?,
     val byTestType: List<TestTypeEntry>,
 )
 
@@ -29,4 +30,5 @@ data class TestTypeEntry(
     val testType: String,
     val probesCovered: Int,
     val probesTotal: Int,
+    val valuePercentage: Double?,
 )

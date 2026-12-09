@@ -220,7 +220,12 @@ class ReleaseTrackMetricsServiceImpl(
         baselineMilestoneId: String?,
     ): TestTypesChartView {
         val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
-            ?: return TestTypesChartView(probesCovered = 0, probesTotal = 0, byTestType = emptyList())
+            ?: return TestTypesChartView(
+                probesCovered = 0,
+                probesTotal = 0,
+                valuePercentage = null,
+                byTestType = emptyList(),
+            )
 
         val coverage = milestoneMetricsRepository.getMilestoneCoverage(groupId, trackId, milestoneId, baselineId)
         val rows = milestoneMetricsRepository.getMilestoneTestTypesCoverage(groupId, trackId, milestoneId, baselineId)

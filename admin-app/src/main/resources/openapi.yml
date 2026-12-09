@@ -5646,6 +5646,10 @@ components:
           type: integer
         probesTotal:
           type: integer
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
     TestTypesChartView:
       type: object
       properties:
@@ -5653,6 +5657,10 @@ components:
           type: integer
         probesTotal:
           type: integer
+        valuePercentage:
+          type: number
+          format: double
+          nullable: true
         byTestType:
           type: array
           items:

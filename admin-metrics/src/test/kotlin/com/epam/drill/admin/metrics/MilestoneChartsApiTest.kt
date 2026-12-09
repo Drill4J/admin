@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val testTrack = "track-1"
@@ -158,6 +159,7 @@ class MilestoneChartsApiTest : MetricsApiTests() {
             client.get("$milestoneUrl/test-types/impact-chart").returnsSingle { chart ->
                 assertEquals(0, chart["probesTotal"])
                 assertEquals(0, chart["probesCovered"])
+                assertNull(chart["valuePercentage"])
                 assertTrue((chart["byTestType"] as List<*>).isEmpty())
             }
         }
