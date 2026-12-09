@@ -18,7 +18,6 @@ package com.epam.drill.admin.etl
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
-import java.time.LocalDate
 
 /**
  * In-memory [EtlJobsRepository] used by unit tests, mirroring the overlap/lock semantics of the

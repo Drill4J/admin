@@ -15,7 +15,6 @@
  */
 package com.epam.drill.admin.writer.rawdata.route.payload
 
-import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
