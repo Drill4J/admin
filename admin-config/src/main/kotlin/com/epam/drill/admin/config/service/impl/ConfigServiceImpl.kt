@@ -22,6 +22,7 @@ import com.epam.drill.admin.config.model.MilestoneListItem
 import com.epam.drill.admin.config.model.MilestonePayload
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackView
+import com.epam.drill.admin.config.model.TestProjectPayload
 import com.epam.drill.admin.config.repository.AppQualityGateRepository
 import com.epam.drill.admin.config.repository.MilestoneRepository
 import com.epam.drill.admin.config.repository.MilestoneQualityGateRepository
@@ -85,7 +86,7 @@ class ConfigServiceImpl(
         milestoneRepository.insertApps(groupId, trackId, payload.milestoneId, payload.apps)
         milestoneRepository.deleteTestProjects(groupId, trackId, payload.milestoneId)
         if (payload.testProjects.isNotEmpty()) {
-            milestoneRepository.insertTestProjects(groupId, trackId, payload.milestoneId, payload.testProjects)
+            milestoneRepository.insertTestProjects(groupId, trackId, payload.milestoneId, payload.testProjects.distinct())
         }
     }
 
@@ -146,5 +147,9 @@ class ConfigServiceImpl(
 
     override suspend fun saveAppImpactTargets(groupId: String, appId: String, targets: ImpactQualityGateTargets) = transaction {
         appQualityGateRepository.upsertImpact(groupId, appId, targets)
+    }
+
+    override suspend fun saveTestProject(groupId: String, payload: TestProjectPayload) = transaction {
+        testProjectRepository.upsert(groupId, payload.testProjectId, payload.testType)
     }
 }

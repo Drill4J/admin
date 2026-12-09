@@ -1810,7 +1810,7 @@ BEGIN
             COUNT(DISTINCT tc.signature) AS impacted_methods
         FROM metrics.test_to_code_mapping tc
         JOIN changes changed_m ON changed_m.group_id = tc.group_id AND changed_m.app_id = tc.app_id AND changed_m.signature = tc.signature
-        JOIN metrics.test_definitions td ON td.group_id = tc.group_id AND td.test_definition_id = tc.test_definition_id
+        JOIN metrics.test_definitions td ON td.group_id = tc.group_id AND td.test_project_id = tc.test_project_id AND td.test_definition_id = tc.test_definition_id
         WHERE tc.group_id = input_group_id
           -- Filters
           AND (input_coverage_branches IS NULL OR tc.branch = ANY(input_coverage_branches::VARCHAR[]))
@@ -2025,6 +2025,127 @@ BEGIN
         AND cov.build_id = a.build_id
     LEFT JOIN test_counts tcn ON tcn.app_id = a.app_id
     LEFT JOIN impacted_counts ic ON ic.app_id = a.app_id
+    ;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get milestone test projects with overall and impact test statistics
+-- @param input_group_id: The group ID
+-- @param input_release_track_id: The release track ID
+-- @param input_milestone_id: The milestone ID whose test projects are returned
+-- @param input_baseline_milestone_id: Optional baseline milestone on the same track; impact statistics are NULL without it
+-- @returns TABLE: One row per test project attached to the milestone
+-----------------------------------------------------------------
+DROP FUNCTION IF EXISTS metrics.get_milestone_test_projects CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_milestone_test_projects(
+    input_group_id VARCHAR,
+    input_release_track_id VARCHAR,
+    input_milestone_id VARCHAR,
+    input_baseline_milestone_id VARCHAR DEFAULT NULL
+)
+RETURNS TABLE (
+    test_project_id VARCHAR,
+    test_type VARCHAR,
+    affected_app_count INT,
+
+    total_tests INT,
+    passed_tests INT,
+    failed_tests INT,
+
+    impacted_tests INT,
+    impacted_passed_tests INT,
+    impacted_failed_tests INT,
+    impacted_missed_tests INT
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH
+    projects AS (
+        SELECT
+            mtp.test_project_id,
+            COALESCE(tp.test_type, 'other')::VARCHAR AS test_type
+        FROM config.milestone_test_projects mtp
+        JOIN config.test_projects tp ON tp.group_id = mtp.group_id AND tp.test_project_id = mtp.test_project_id
+        WHERE mtp.group_id = input_group_id
+            AND mtp.track_id = input_release_track_id
+            AND mtp.milestone_id = input_milestone_id
+    ),
+    affected_apps AS (
+        SELECT
+            ts.test_project_id,
+            COUNT(DISTINCT ma.app_id)::INT AS affected_app_count
+        FROM config.milestone_apps ma
+        JOIN metrics.test_session_builds tsb ON tsb.group_id = ma.group_id AND tsb.build_id = ma.build_id
+        JOIN metrics.test_sessions ts ON ts.group_id = tsb.group_id AND ts.test_session_id = tsb.test_session_id
+        WHERE ma.group_id = input_group_id
+            AND ma.track_id = input_release_track_id
+            AND ma.milestone_id = input_milestone_id
+        GROUP BY ts.test_project_id
+    ),
+    completed AS (
+        SELECT
+            ct.test_project_id,
+            ct.test_definition_id,
+            ct.test_result
+        FROM metrics.get_milestone_completed_tests(
+            input_group_id         => input_group_id,
+            input_release_track_id => input_release_track_id,
+            input_milestone_id     => input_milestone_id
+        ) ct
+    ),
+    test_counts AS (
+        SELECT
+            c.test_project_id,
+            COUNT(*) FILTER (WHERE c.test_result = 'PASSED')::INT AS passed_tests,
+            COUNT(*) FILTER (WHERE c.test_result = 'FAILED')::INT AS failed_tests,
+            COUNT(*)::INT                                         AS total_tests
+        FROM completed c
+        GROUP BY c.test_project_id
+    ),
+    impacted AS (
+        SELECT
+            it.test_project_id,
+            it.test_definition_id
+        FROM metrics.get_milestone_impacted_tests(
+            input_group_id              => input_group_id,
+            input_release_track_id      => input_release_track_id,
+            input_milestone_id          => input_milestone_id,
+            input_baseline_milestone_id => input_baseline_milestone_id
+        ) it
+        WHERE input_baseline_milestone_id IS NOT NULL
+    ),
+    impact_counts AS (
+        SELECT
+            i.test_project_id,
+            COUNT(*) FILTER (WHERE c.test_result = 'PASSED')::INT AS impacted_passed_tests,
+            COUNT(*) FILTER (WHERE c.test_result = 'FAILED')::INT AS impacted_failed_tests,
+            COUNT(*) FILTER (WHERE c.test_result IS NULL)::INT    AS impacted_missed_tests,
+            COUNT(*)::INT                                         AS impacted_tests
+        FROM impacted i
+        LEFT JOIN completed c ON c.test_project_id = i.test_project_id
+            AND c.test_definition_id = i.test_definition_id
+        GROUP BY i.test_project_id
+    )
+    SELECT
+        p.test_project_id::VARCHAR,
+        p.test_type::VARCHAR,
+        COALESCE(aa.affected_app_count, 0)::INT,
+
+        COALESCE(tc.total_tests, 0)::INT,
+        COALESCE(tc.passed_tests, 0)::INT,
+        COALESCE(tc.failed_tests, 0)::INT,
+
+        CASE WHEN input_baseline_milestone_id IS NOT NULL THEN COALESCE(ic.impacted_tests, 0) END::INT,
+        CASE WHEN input_baseline_milestone_id IS NOT NULL THEN COALESCE(ic.impacted_passed_tests, 0) END::INT,
+        CASE WHEN input_baseline_milestone_id IS NOT NULL THEN COALESCE(ic.impacted_failed_tests, 0) END::INT,
+        CASE WHEN input_baseline_milestone_id IS NOT NULL THEN COALESCE(ic.impacted_missed_tests, 0) END::INT
+    FROM projects p
+    LEFT JOIN affected_apps aa ON aa.test_project_id = p.test_project_id
+    LEFT JOIN test_counts tc ON tc.test_project_id = p.test_project_id
+    LEFT JOIN impact_counts ic ON ic.test_project_id = p.test_project_id
+    ORDER BY p.test_project_id
     ;
 END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;

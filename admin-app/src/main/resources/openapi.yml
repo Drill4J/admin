@@ -2208,6 +2208,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/DataResponse'
 
+  # Test Project Config Endpoints
+  /api/groups/{groupId}/test-projects:
+    put:
+      summary: Create or update a test project
+      operationId: saveTestProject
+      tags:
+        - test-projects
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestProjectPayload'
+      responses:
+        '200':
+          description: Test project saved
+
   # Release Track Endpoints
   /api/groups/{groupId}/release-tracks:
     post:
@@ -5371,6 +5397,16 @@ components:
           description: Unix timestamp in milliseconds. Guarantees that the returned data will not be older than this timestamp.
 
     # Quality Gates Schemas
+    TestProjectPayload:
+      type: object
+      required:
+        - testProjectId
+      properties:
+        testProjectId:
+          type: string
+        testType:
+          type: string
+          default: other
     ReleaseTrackPayload:
       type: object
       required:

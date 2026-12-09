@@ -20,4 +20,5 @@ import io.ktor.server.routing.Route
 fun Route.configRoutes() {
     configReleaseTracksRoutes()
     configAppsRoutes()
+    configTestsRoutes()
 }

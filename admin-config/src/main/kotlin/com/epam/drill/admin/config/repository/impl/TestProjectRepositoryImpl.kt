@@ -19,6 +19,7 @@ import com.epam.drill.admin.config.repository.TestProjectRepository
 import com.epam.drill.admin.config.table.TestProjectTable
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.upsert
 
 class TestProjectRepositoryImpl : TestProjectRepository {
 
@@ -27,5 +28,13 @@ class TestProjectRepositoryImpl : TestProjectRepository {
             .where { TestProjectTable.groupId eq groupId }
             .map { it[TestProjectTable.testProjectId] }
             .toSet()
+    }
+
+    override fun upsert(groupId: String, testProjectId: String, testType: String) {
+        TestProjectTable.upsert(TestProjectTable.groupId, TestProjectTable.testProjectId) {
+            it[this.groupId] = groupId
+            it[this.testProjectId] = testProjectId
+            it[this.testType] = testType
+        }
     }
 }

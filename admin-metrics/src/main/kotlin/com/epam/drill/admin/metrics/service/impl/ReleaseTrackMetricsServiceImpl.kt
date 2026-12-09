@@ -98,7 +98,7 @@ class ReleaseTrackMetricsServiceImpl(
         page: Int?,
         pageSize: Int?,
     ): PagedList<MilestoneAppView> {
-        val validatedSortBy = validateMilestoneAppsSortBy(sortBy)
+        val validatedSortBy = validateSortBy(sortBy, MILESTONE_APPS_SORT_FIELDS)
         val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
 
         return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
@@ -115,6 +115,36 @@ class ReleaseTrackMetricsServiceImpl(
             rows.map { row -> milestoneAppView(row, row.overallTargets(), row.impactTargets()) }
         } withTotal {
             milestoneMetricsRepository.getMilestoneAppsCount(groupId, trackId, milestoneId)
+        }
+    }
+
+    override suspend fun getMilestoneTestProjects(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+        sortBy: String?,
+        sortOrder: SortOrder?,
+        page: Int?,
+        pageSize: Int?,
+    ): PagedList<MilestoneTestProjectView> {
+        val validatedSortBy = validateSortBy(sortBy, MILESTONE_TEST_PROJECTS_SORT_FIELDS)
+        val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
+
+        return pagedListOf(page ?: 1, pageSize ?: metricsConfig.pageSize) { offset, limit ->
+            val rows = milestoneMetricsRepository.getMilestoneTestProjects(
+                groupId = groupId,
+                trackId = trackId,
+                milestoneId = milestoneId,
+                baselineMilestoneId = baselineId,
+                sortBy = validatedSortBy,
+                sortOrder = sortOrder,
+                offset = offset,
+                limit = limit,
+            )
+            rows.map { row -> milestoneTestProjectView(row, hasBaseline = baselineId != null) }
+        } withTotal {
+            milestoneMetricsRepository.getMilestoneTestProjectsCount(groupId, trackId, milestoneId)
         }
     }
 
@@ -156,13 +186,37 @@ class ReleaseTrackMetricsServiceImpl(
         passedTests = tests,
     )
 
-    private fun validateMilestoneAppsSortBy(sortBy: String?): String? = sortBy?.let { requestedSortBy ->
+    private fun validateSortBy(sortBy: String?, allowedFields: Map<String, String>): String? = sortBy?.let { requestedSortBy ->
         val normalized = requestedSortBy.trim()
-        MILESTONE_APPS_SORT_FIELDS[normalized]
+        allowedFields[normalized]
             ?: throw IllegalArgumentException(
-                "Invalid sortBy '$requestedSortBy'. Allowed values: ${MILESTONE_APPS_SORT_FIELDS.keys.joinToString(", ")}"
+                "Invalid sortBy '$requestedSortBy'. Allowed values: ${allowedFields.keys.joinToString(", ")}"
             )
     }
+
+    private fun milestoneTestProjectView(
+        row: Map<String, Any?>,
+        hasBaseline: Boolean,
+    ): MilestoneTestProjectView = MilestoneTestProjectView(
+        testProjectId = row["test_project_id"] as String,
+        testType = row["test_type"] as String,
+        affectedAppCount = row.intValue("affected_app_count"),
+        overall = TestProjectSummaryView(
+            totalTests = row.intValue("total_tests"),
+            passedTests = row.intValue("passed_tests"),
+            failedTests = row.intValue("failed_tests"),
+        ),
+        impact = if (hasBaseline) {
+            TestProjectSummaryView(
+                totalTests = row.intValue("impacted_tests"),
+                passedTests = row.intValue("impacted_passed_tests"),
+                failedTests = row.intValue("impacted_failed_tests"),
+                missedTests = row.intValue("impacted_missed_tests"),
+            )
+        } else {
+            null
+        },
+    )
 
     private fun milestoneAppView(
         row: Map<String, Any?>,
@@ -191,6 +245,16 @@ class ReleaseTrackMetricsServiceImpl(
             "testsPassed" to "passed_tests",
             "changeCoveragePercentage" to "aggregated_change_probes_coverage_ratio",
             "changeMethodsCoveragePercentage" to "aggregated_change_methods_coverage_ratio",
+            "impactedTests" to "impacted_tests",
+        )
+
+        private val MILESTONE_TEST_PROJECTS_SORT_FIELDS = mapOf(
+            "testProjectId" to "test_project_id",
+            "testType" to "test_type",
+            "affectedAppCount" to "affected_app_count",
+            "totalTests" to "total_tests",
+            "passedTests" to "passed_tests",
+            "failedTests" to "failed_tests",
             "impactedTests" to "impacted_tests",
         )
     }

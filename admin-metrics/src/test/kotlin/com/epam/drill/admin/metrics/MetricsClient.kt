@@ -20,6 +20,7 @@ import com.epam.drill.admin.config.model.MilestoneAppInput
 import com.epam.drill.admin.config.model.MilestonePayload
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackPayload
+import com.epam.drill.admin.config.model.TestProjectPayload
 import com.epam.drill.admin.metrics.views.TestImpactStatus
 import com.epam.drill.admin.writer.rawdata.route.payload.InstancePayload
 import com.epam.drill.admin.writer.rawdata.route.payload.SingleMethodPayload
@@ -198,6 +199,17 @@ suspend fun HttpClient.putReleaseTrack(
     }.assertSuccessStatus()
 }
 
+suspend fun HttpClient.putTestProject(
+    groupId: String,
+    testProjectId: String,
+    testType: String = "other",
+): HttpResponse {
+    return put("/groups/$groupId/test-projects") {
+        contentType(ContentType.Application.Json)
+        setBody(TestProjectPayload(testProjectId, testType))
+    }.assertSuccessStatus()
+}
+
 suspend fun HttpClient.getReleaseTracks(
     groupId: String,
 ): HttpResponse {
@@ -209,10 +221,11 @@ suspend fun HttpClient.putMilestone(
     trackId: String,
     milestoneId: String,
     apps: List<MilestoneAppInput>,
+    testProjects: List<String> = emptyList(),
 ): HttpResponse {
     return put("/groups/${groupId}/release-tracks/${trackId}/milestones") {
         contentType(ContentType.Application.Json)
-        setBody(MilestonePayload(milestoneId, apps))
+        setBody(MilestonePayload(milestoneId, apps, testProjects))
     }.assertSuccessStatus()
 }
 

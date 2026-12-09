@@ -17,4 +17,5 @@ package com.epam.drill.admin.config.repository
 
 interface TestProjectRepository {
     fun getTestProjectIdsByGroupId(groupId: String): Set<String>
+    fun upsert(groupId: String, testProjectId: String, testType: String)
 }

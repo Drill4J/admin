@@ -24,8 +24,6 @@ import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
 import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
 import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
 import com.epam.drill.admin.metrics.views.MilestoneReportView
-import com.epam.drill.admin.metrics.views.MilestoneTestProjectView
-import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestTypesChartView
 import io.ktor.http.*
 import io.ktor.resources.*
@@ -166,8 +164,19 @@ fun Route.getMilestoneTestTypesImpactChart() {
 }
 
 fun Route.getMilestoneTestProjects() {
-    get<MilestoneTestProjects> { _ ->
-        val data: PagedList<MilestoneTestProjectView> = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneTestProjects> { params ->
+        val data = metricsService.getMilestoneTestProjects(
+            groupId             = params.parent.groupId,
+            trackId             = params.parent.trackId,
+            milestoneId         = params.parent.milestoneId,
+            baselineMilestoneId = params.baselineMilestoneId,
+            sortBy              = params.sortBy,
+            sortOrder           = params.sortOrder,
+            page                = params.page,
+            pageSize            = params.pageSize,
+        )
         call.respond(HttpStatusCode.OK, PagedDataResponse(data.items, Paging(data.page, data.pageSize, data.total)))
     }
 }

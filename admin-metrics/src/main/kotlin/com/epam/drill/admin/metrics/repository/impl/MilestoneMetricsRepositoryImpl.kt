@@ -179,4 +179,55 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
             )
         }.firstOrNull()?.get("total")?.let { (it as? Number)?.toLong() } ?: 0L
     }
+
+    override suspend fun getMilestoneTestProjects(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+        sortBy: String?,
+        sortOrder: SortOrder?,
+        offset: Int?,
+        limit: Int?,
+    ): List<Map<String, Any?>> = transaction {
+        val orderBy = if (sortBy == null) {
+            "tp.test_project_id ASC"
+        } else {
+            "tp.$sortBy ${sqlSortDirection(sortOrder)} NULLS LAST, tp.test_project_id ASC"
+        }
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT tp.*
+                FROM metrics.get_milestone_test_projects(
+                    input_group_id              => ?,
+                    input_release_track_id      => ?,
+                    input_milestone_id          => ?,
+                    input_baseline_milestone_id => ?
+                ) tp
+                ORDER BY $orderBy
+                """.trimIndent(),
+                groupId, trackId, milestoneId, baselineMilestoneId,
+            )
+            appendOptional(" OFFSET ?", offset)
+            appendOptional(" LIMIT ?", limit)
+        }
+    }
+
+    override suspend fun getMilestoneTestProjectsCount(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): Long = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT COUNT(*) AS total
+                FROM config.milestone_test_projects mtp
+                WHERE mtp.group_id = ? AND mtp.track_id = ? AND mtp.milestone_id = ?
+                """.trimIndent(),
+                groupId, trackId, milestoneId,
+            )
+        }.firstOrNull()?.get("total")?.let { (it as? Number)?.toLong() } ?: 0L
+    }
 }
