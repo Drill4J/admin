@@ -230,4 +230,69 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
             )
         }.firstOrNull()?.get("total")?.let { (it as? Number)?.toLong() } ?: 0L
     }
+
+    override suspend fun getMilestoneCoverage(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT
+                    total_probes,
+                    aggregated_covered_probes,
+                    total_change_probes,
+                    aggregated_covered_change_probes
+                FROM metrics.get_milestones_with_coverage(
+                    input_group_id              => ?,
+                    input_release_track_id      => ?,
+                    input_milestone_id          => ?,
+                    input_baseline_milestone_id => ?
+                )
+                """.trimIndent(),
+                groupId, trackId, milestoneId, baselineMilestoneId,
+            )
+        }.firstOrNull()
+    }
+
+    override suspend fun getMilestoneTestTypesCoverage(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): List<Map<String, Any?>> = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                WITH test_types AS (
+                    SELECT
+                        COALESCE(tp.test_type, 'other')          AS test_type,
+                        ARRAY_AGG(mtp.test_project_id)::VARCHAR[] AS test_project_ids
+                    FROM config.milestone_test_projects mtp
+                    JOIN config.test_projects tp
+                        ON tp.group_id = mtp.group_id AND tp.test_project_id = mtp.test_project_id
+                    WHERE mtp.group_id = ? AND mtp.track_id = ? AND mtp.milestone_id = ?
+                    GROUP BY 1
+                )
+                SELECT
+                    tt.test_type,
+                    cov.aggregated_covered_probes,
+                    cov.aggregated_covered_change_probes
+                FROM test_types tt
+                CROSS JOIN LATERAL metrics.get_milestones_with_coverage(
+                    input_group_id                 => ?,
+                    input_release_track_id         => ?,
+                    input_milestone_id             => ?,
+                    input_baseline_milestone_id    => ?,
+                    input_coverage_test_project_ids => tt.test_project_ids
+                ) cov
+                ORDER BY tt.test_type
+                """.trimIndent(),
+                groupId, trackId, milestoneId,
+                groupId, trackId, milestoneId, baselineMilestoneId,
+            )
+        }
+    }
 }

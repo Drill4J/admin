@@ -16,10 +16,13 @@
 package com.epam.drill.admin.metrics.service
 
 import com.epam.drill.admin.metrics.models.SortOrder
+import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
+import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
 import com.epam.drill.admin.metrics.views.MilestoneAppView
 import com.epam.drill.admin.metrics.views.MilestoneReportView
 import com.epam.drill.admin.metrics.views.MilestoneTestProjectView
 import com.epam.drill.admin.metrics.views.PagedList
+import com.epam.drill.admin.metrics.views.TestTypesChartView
 
 interface ReleaseTrackMetricsService {
     suspend fun getMilestoneOverallReport(
@@ -56,4 +59,30 @@ interface ReleaseTrackMetricsService {
         page: Int?,
         pageSize: Int?,
     ): PagedList<MilestoneTestProjectView>
+
+    suspend fun getMilestoneAppsOverallChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): List<AppSizeOverallChartView>
+
+    suspend fun getMilestoneAppsImpactChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): List<AppSizeImpactChartView>
+
+    suspend fun getMilestoneTestTypesOverallChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): TestTypesChartView
+
+    suspend fun getMilestoneTestTypesImpactChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): TestTypesChartView
 }

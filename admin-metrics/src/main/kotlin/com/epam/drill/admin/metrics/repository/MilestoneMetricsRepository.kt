@@ -50,4 +50,18 @@ interface MilestoneMetricsRepository {
     ): List<Map<String, Any?>>
 
     suspend fun getMilestoneTestProjectsCount(groupId: String, trackId: String, milestoneId: String): Long
+
+    suspend fun getMilestoneCoverage(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): Map<String, Any?>?
+
+    suspend fun getMilestoneTestTypesCoverage(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): List<Map<String, Any?>>
 }

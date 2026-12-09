@@ -21,10 +21,7 @@ import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Milestones
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
-import com.epam.drill.admin.metrics.views.AppSizeImpactChartView
-import com.epam.drill.admin.metrics.views.AppSizeOverallChartView
 import com.epam.drill.admin.metrics.views.MilestoneReportView
-import com.epam.drill.admin.metrics.views.TestTypesChartView
 import io.ktor.http.*
 import io.ktor.resources.*
 import io.ktor.server.resources.*
@@ -136,29 +133,55 @@ fun Route.getMilestoneApps() {
 }
 
 fun Route.getMilestoneAppsOverallChart() {
-    get<MilestoneApps.OverallChart> { _ ->
-        val data: List<AppSizeOverallChartView> = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneApps.OverallChart> { params ->
+        val data = metricsService.getMilestoneAppsOverallChart(
+            groupId     = params.parent.parent.groupId,
+            trackId     = params.parent.parent.trackId,
+            milestoneId = params.parent.parent.milestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getMilestoneAppsImpactChart() {
-    get<MilestoneApps.ImpactChart> { _ ->
-        val data: List<AppSizeImpactChartView> = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneApps.ImpactChart> { params ->
+        val data = metricsService.getMilestoneAppsImpactChart(
+            groupId             = params.parent.parent.groupId,
+            trackId             = params.parent.parent.trackId,
+            milestoneId         = params.parent.parent.milestoneId,
+            baselineMilestoneId = params.parent.baselineMilestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getMilestoneTestTypesOverallChart() {
-    get<MilestoneTestTypes.OverallChart> { _ ->
-        val data: TestTypesChartView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneTestTypes.OverallChart> { params ->
+        val data = metricsService.getMilestoneTestTypesOverallChart(
+            groupId     = params.parent.parent.groupId,
+            trackId     = params.parent.parent.trackId,
+            milestoneId = params.parent.parent.milestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getMilestoneTestTypesImpactChart() {
-    get<MilestoneTestTypes.ImpactChart> { _ ->
-        val data: TestTypesChartView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<ReleaseTrackMetricsService>()
+
+    get<MilestoneTestTypes.ImpactChart> { params ->
+        val data = metricsService.getMilestoneTestTypesImpactChart(
+            groupId             = params.parent.parent.groupId,
+            trackId             = params.parent.parent.trackId,
+            milestoneId         = params.parent.parent.milestoneId,
+            baselineMilestoneId = params.baselineMilestoneId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }

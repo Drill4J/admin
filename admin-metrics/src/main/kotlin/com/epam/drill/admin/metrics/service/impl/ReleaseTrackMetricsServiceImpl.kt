@@ -148,6 +148,91 @@ class ReleaseTrackMetricsServiceImpl(
         }
     }
 
+    override suspend fun getMilestoneAppsOverallChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): List<AppSizeOverallChartView> {
+        return milestoneMetricsRepository.getMilestoneApps(
+            groupId = groupId,
+            trackId = trackId,
+            milestoneId = milestoneId,
+            baselineMilestoneId = null,
+            sortBy = null,
+            sortOrder = null,
+            offset = null,
+            limit = null,
+        ).map { row ->
+            AppSizeOverallChartView(
+                appId = row["app_id"] as String,
+                coverage = coverageProbes(row),
+            )
+        }
+    }
+
+    override suspend fun getMilestoneAppsImpactChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): List<AppSizeImpactChartView> {
+        val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
+            ?: return emptyList()
+
+        return milestoneMetricsRepository.getMilestoneApps(
+            groupId = groupId,
+            trackId = trackId,
+            milestoneId = milestoneId,
+            baselineMilestoneId = baselineId,
+            sortBy = null,
+            sortOrder = null,
+            offset = null,
+            limit = null,
+        ).filter { row -> row["baseline_build_id"] != null }
+            .map { row ->
+                AppSizeImpactChartView(
+                    appId = row["app_id"] as String,
+                    changeCoverage = changeCoverage(row),
+                )
+            }
+    }
+
+    override suspend fun getMilestoneTestTypesOverallChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+    ): TestTypesChartView {
+        val coverage = milestoneMetricsRepository.getMilestoneCoverage(groupId, trackId, milestoneId, null)
+        val rows = milestoneMetricsRepository.getMilestoneTestTypesCoverage(groupId, trackId, milestoneId, null)
+
+        return testTypesChartView(
+            totalProbes = coverage?.intValue("total_probes") ?: 0,
+            coveredProbes = coverage?.intValue("aggregated_covered_probes") ?: 0,
+            rows = rows,
+            coveredColumn = "aggregated_covered_probes",
+        )
+    }
+
+    override suspend fun getMilestoneTestTypesImpactChart(
+        groupId: String,
+        trackId: String,
+        milestoneId: String,
+        baselineMilestoneId: String?,
+    ): TestTypesChartView {
+        val baselineId = resolveBaseline(groupId, trackId, milestoneId, baselineMilestoneId)
+            ?: return TestTypesChartView(probesCovered = 0, probesTotal = 0, byTestType = emptyList())
+
+        val coverage = milestoneMetricsRepository.getMilestoneCoverage(groupId, trackId, milestoneId, baselineId)
+        val rows = milestoneMetricsRepository.getMilestoneTestTypesCoverage(groupId, trackId, milestoneId, baselineId)
+
+        return testTypesChartView(
+            totalProbes = coverage?.intValue("total_change_probes") ?: 0,
+            coveredProbes = coverage?.intValue("aggregated_covered_change_probes") ?: 0,
+            rows = rows,
+            coveredColumn = "aggregated_covered_change_probes",
+        )
+    }
+
     /**
      * Returns the explicit baseline when it is a different, existing milestone of the track,
      * otherwise the previous milestone of the track (null for the first one).
@@ -228,10 +313,7 @@ class ReleaseTrackMetricsServiceImpl(
             appId = row["app_id"] as String,
             buildId = row["build_id"] as String,
             baselineBuildId = baselineBuildId,
-            coverage = CoverageProbesView(
-                probesCovered = row.intValue("aggregated_covered_probes"),
-                probesTotal = row.intValue("total_probes"),
-            ),
+            coverage = coverageProbes(row),
             changeCoverage = baselineBuildId?.let { changeCoverage(row) },
             overall = overallGate(row, overallTargets),
             impact = baselineBuildId?.let { impactGate(row, impactTargets) },

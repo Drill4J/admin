@@ -2674,6 +2674,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: baselineMilestoneId
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: List of app change coverage sizes for impact chart

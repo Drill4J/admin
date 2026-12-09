@@ -19,12 +19,15 @@ import com.epam.drill.admin.config.model.ImpactQualityGateTargets
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.metrics.views.AppGateStatusView
 import com.epam.drill.admin.metrics.views.ChangeCoverageProbesView
+import com.epam.drill.admin.metrics.views.CoverageProbesView
 import com.epam.drill.admin.metrics.views.MethodsCoverageView
 import com.epam.drill.admin.metrics.views.QualityGateCodeCoverageResult
 import com.epam.drill.admin.metrics.views.QualityGateMethodCoverageResult
 import com.epam.drill.admin.metrics.views.QualityGateStatus
 import com.epam.drill.admin.metrics.views.QualityGateTestsResult
 import com.epam.drill.admin.metrics.views.TestSessionView
+import com.epam.drill.admin.metrics.views.TestTypeEntry
+import com.epam.drill.admin.metrics.views.TestTypesChartView
 import com.epam.drill.admin.metrics.views.TestsResultView
 import kotlinx.datetime.toKotlinLocalDateTime
 import java.time.LocalDateTime
@@ -93,6 +96,11 @@ internal fun impactTestsResult(row: Map<String, Any?>, target: Double?): Quality
         totalCount = total,
     )
 }
+
+internal fun coverageProbes(row: Map<String, Any?>): CoverageProbesView = CoverageProbesView(
+    probesCovered = row.intValue("aggregated_covered_probes"),
+    probesTotal = row.intValue("total_probes"),
+)
 
 internal fun changeCoverage(row: Map<String, Any?>): ChangeCoverageProbesView {
     val isolatedCovered = row.intValue("isolated_covered_change_probes")
@@ -239,4 +247,21 @@ internal fun Map<String, Any?>.impactTargets() = ImpactQualityGateTargets(
     changeCodeCoverageTargetPercentage = doubleOrNull("change_coverage_target_percentage"),
     changeMethodsCoverageTargetPercentage = doubleOrNull("change_methods_coverage_target_percentage"),
     impactedPassedTestsTargetPercentage = doubleOrNull("impacted_tests_passed_target_percentage"),
+)
+
+internal fun testTypesChartView(
+    totalProbes: Int,
+    coveredProbes: Int,
+    rows: List<Map<String, Any?>>,
+    coveredColumn: String,
+) = TestTypesChartView(
+    probesCovered = coveredProbes,
+    probesTotal = totalProbes,
+    byTestType = rows.map { row ->
+        TestTypeEntry(
+            testType = row["test_type"] as String,
+            probesCovered = row.intValue(coveredColumn),
+            probesTotal = totalProbes,
+        )
+    },
 )
