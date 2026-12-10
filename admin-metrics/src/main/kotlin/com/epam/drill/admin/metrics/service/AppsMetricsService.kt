@@ -86,6 +86,13 @@ interface AppsMetricsService {
         testResults: List<String> = emptyList(),
     ): CoverageUnitSummaryView
 
+    suspend fun getBuildTestTypesOverallChart(buildId: String): TestTypesChartView
+
+    suspend fun getBuildTestTypesImpactChart(
+        buildId: String,
+        baselineBuildId: String?,
+    ): TestTypesChartView
+
     suspend fun getChangesSummary(
         buildId: String,
         baselineBuildId: String,

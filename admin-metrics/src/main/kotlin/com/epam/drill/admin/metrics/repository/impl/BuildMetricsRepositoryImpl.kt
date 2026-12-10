@@ -237,7 +237,9 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
                     aggregated_covered_probes,
                     total_methods,
                     isolated_tested_methods,
-                    aggregated_tested_methods
+                    aggregated_tested_methods,
+                    total_change_probes,
+                    aggregated_covered_change_probes
                 FROM metrics.get_builds_with_coverage_v3(
                     input_build_ids => ARRAY[?]
                 """.trimIndent(), buildId
@@ -251,6 +253,43 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
             )
             append("\n)")
         }.firstOrNull()
+    }
+
+    override suspend fun getBuildTestTypesCoverage(
+        buildId: String,
+        baselineBuildId: String?,
+    ): List<Map<String, Any?>> = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                WITH test_types AS (
+                    SELECT
+                        COALESCE(tp.test_type, 'other')                   AS test_type,
+                        ARRAY_AGG(DISTINCT bc.test_project_id)::VARCHAR[] AS test_project_ids
+                    FROM metrics.build_coverage bc
+                    LEFT JOIN config.test_projects tp
+                        ON tp.group_id = bc.group_id AND tp.test_project_id = bc.test_project_id
+                    WHERE bc.build_id = ?
+                    GROUP BY 1
+                )
+                SELECT
+                    tt.test_type,
+                    cov.aggregated_covered_probes,
+                    cov.aggregated_covered_change_probes
+                FROM test_types tt
+                CROSS JOIN LATERAL metrics.get_builds_with_coverage_v3(
+                    input_build_ids => ARRAY[?]
+                """.trimIndent(), buildId, buildId
+            )
+            appendOptional(", input_baseline_build_ids => ARRAY[?]", baselineBuildId)
+            append(
+                """
+                    , input_coverage_test_project_ids => tt.test_project_ids
+                ) cov
+                ORDER BY tt.test_type
+                """.trimIndent()
+            )
+        }
     }
 
     override suspend fun getAppCoverageTrends(

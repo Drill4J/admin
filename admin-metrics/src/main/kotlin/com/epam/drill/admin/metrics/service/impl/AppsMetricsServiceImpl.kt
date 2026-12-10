@@ -228,6 +228,56 @@ class AppsMetricsServiceImpl(
 
     private enum class CoverageUnit { PROBES, METHODS }
 
+    override suspend fun getBuildTestTypesOverallChart(
+        buildId: String,
+    ): TestTypesChartView = transaction {
+        if (!buildMetricsRepository.buildExists(buildId)) {
+            throw BuildNotFound("Build info not found for $buildId")
+        }
+        val coverage = buildMetricsRepository.getBuildCoverageSummary(
+            buildId, null, emptyList(), emptyList()
+        )
+        val rows = buildMetricsRepository.getBuildTestTypesCoverage(buildId, null)
+
+        testTypesChartView(
+            totalProbes = coverage?.intValue("total_probes") ?: 0,
+            coveredProbes = coverage?.intValue("aggregated_covered_probes") ?: 0,
+            rows = rows,
+            coveredColumn = "aggregated_covered_probes",
+        )
+    }
+
+    override suspend fun getBuildTestTypesImpactChart(
+        buildId: String,
+        baselineBuildId: String?,
+    ): TestTypesChartView = transaction {
+        if (!buildMetricsRepository.buildExists(buildId)) {
+            throw BuildNotFound("Build info not found for $buildId")
+        }
+        if (baselineBuildId.isNullOrBlank()) {
+            return@transaction TestTypesChartView(
+                probesCovered = 0,
+                probesTotal = 0,
+                valuePercentage = null,
+                byTestType = emptyList(),
+            )
+        }
+        if (!buildMetricsRepository.buildExists(baselineBuildId)) {
+            throw BuildNotFound("Baseline build info not found for $baselineBuildId")
+        }
+        val coverage = buildMetricsRepository.getBuildCoverageSummary(
+            buildId, baselineBuildId, emptyList(), emptyList()
+        )
+        val rows = buildMetricsRepository.getBuildTestTypesCoverage(buildId, baselineBuildId)
+
+        testTypesChartView(
+            totalProbes = coverage?.intValue("total_change_probes") ?: 0,
+            coveredProbes = coverage?.intValue("aggregated_covered_change_probes") ?: 0,
+            rows = rows,
+            coveredColumn = "aggregated_covered_change_probes",
+        )
+    }
+
     override suspend fun getChangesSummary(
         buildId: String,
         baselineBuildId: String,

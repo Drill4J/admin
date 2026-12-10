@@ -78,6 +78,11 @@ interface BuildMetricsRepository {
         testProjectIds: List<String> = emptyList(),
     ): Map<String, Any?>?
 
+    suspend fun getBuildTestTypesCoverage(
+        buildId: String,
+        baselineBuildId: String?,
+    ): List<Map<String, Any?>>
+
     suspend fun getAppCoverageTrends(
         groupId: String,
         appId: String,

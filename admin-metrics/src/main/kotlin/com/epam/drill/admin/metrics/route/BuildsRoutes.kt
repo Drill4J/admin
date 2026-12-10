@@ -29,7 +29,6 @@ import com.epam.drill.admin.metrics.views.BuildReportView
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
-import com.epam.drill.admin.metrics.views.TestTypesChartView
 import com.epam.drill.admin.metrics.views.TestView
 import io.ktor.http.*
 import io.ktor.resources.*
@@ -574,16 +573,25 @@ fun Route.getCoverageByClass() {
 }
 
 fun Route.getBuildTestTypesOverallChart() {
-    get<Builds.BuildId.TestTypes.OverallChart> { _ ->
-        val data: TestTypesChartView = TODO("Not yet implemented")
-        call.respond(HttpStatusCode.OK, ApiResponse(data))
+    val metricsService by closestDI().instance<AppsMetricsService>()
+
+    get<Builds.BuildId.TestTypes.OverallChart> { params ->
+        val data = metricsService.getBuildTestTypesOverallChart(
+            buildId = params.parent.parent.buildId,
+        )
+        this.call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getBuildTestTypesImpactChart() {
-    get<Builds.BuildId.TestTypes.ImpactChart> { _ ->
-        val data: TestTypesChartView = TODO("Not yet implemented")
-        call.respond(HttpStatusCode.OK, ApiResponse(data))
+    val metricsService by closestDI().instance<AppsMetricsService>()
+
+    get<Builds.BuildId.TestTypes.ImpactChart> { params ->
+        val data = metricsService.getBuildTestTypesImpactChart(
+            buildId = params.parent.parent.buildId,
+            baselineBuildId = params.baselineBuildId,
+        )
+        this.call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
