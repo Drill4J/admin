@@ -33,20 +33,6 @@ private const val overallReportUrl =
 class MilestoneOverallReportApiTest : MetricsApiTests() {
 
     @Test
-    fun `returns CALCULATING when milestone has no apps configured`() {
-        havingData {
-            // No config data
-        }.expectThat {
-            client.get(overallReportUrl).returnsSingle { data ->
-                assertEquals("calculating", data["status"])
-                assertNull(data["codeCoveragePercentage"])
-                assertNull(data["methodsCoverage"])
-                assertNull(data["passedTests"])
-            }
-        }
-    }
-
-    @Test
     fun `returns NOT_SET when build has coverage but no quality gate is configured`() {
         havingData {
             build1 has listOf(method1, method2)

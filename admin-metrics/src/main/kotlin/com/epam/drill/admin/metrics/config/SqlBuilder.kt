@@ -26,6 +26,7 @@ class SqlBuilderImpl(
 ) : SqlBuilder {
 
     override fun append(sqlFragment: String, vararg params: Any?, transform: (Any?) -> Any?) {
+        if (sqlQuery.isNotBlank()) sqlQuery.append(" ")
         sqlQuery.append(sqlFragment)
         this.params.addAll(params.map { transform(it ?: "") })
     }
@@ -34,6 +35,7 @@ class SqlBuilderImpl(
         if (params.any { it == null || (it is String && it.isBlank()) || (it is List<*> && it.isEmpty()) }) {
             return
         }
+        if (sqlQuery.isNotBlank()) sqlQuery.append(" ")
         sqlQuery.append(sqlFragment)
         this.params.addAll(params.map { transform(it ?: "") })
     }

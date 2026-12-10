@@ -53,7 +53,7 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
                         COUNT(*) FILTER (WHERE test_result = 'PASSED')::INT AS passed_count,
                         COUNT(*) FILTER (WHERE test_result = 'FAILED')::INT AS failed_count,
                         COUNT(*)::INT                                       AS total_count
-                    FROM metrics.get_milestone_completed_tests(
+                    FROM metrics.get_completed_tests(
                         input_group_id => ?,
                         input_release_track_id => ?,
                         input_milestone_id => ?
@@ -106,7 +106,7 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
                         input_milestone_id => ?,
                         input_baseline_milestone_id => ?
                     ) it
-                    LEFT JOIN metrics.get_milestone_completed_tests(
+                    LEFT JOIN metrics.get_completed_tests(
                         input_group_id => ?,
                         input_release_track_id => ?,
                         input_milestone_id => ?

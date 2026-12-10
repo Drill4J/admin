@@ -23,6 +23,9 @@ interface BuildMetricsRepository {
 
     suspend fun buildExists(buildId: String): Boolean
 
+    suspend fun getBuildOverallReport(groupId: String, appId: String, buildId: String): Map<String, Any?>?
+    suspend fun getBuildImpactReport(groupId: String, appId: String, buildId: String, baselineBuildId: String): Map<String, Any?>?
+
     suspend fun getGroups(): List<String>
 
     suspend fun getApplications(groupId: String? = null): List<Map<String, Any?>>

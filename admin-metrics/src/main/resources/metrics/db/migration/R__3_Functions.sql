@@ -1471,6 +1471,124 @@ END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
 
 -----------------------------------------------------------------
+-- Function to get last completed tests
+-- @param input_group_id: Optional group ID to filter test launches by milestone
+-- @param input_release_track_id: Optional release track ID to filter test launches by milestone
+-- @param input_milestone_id: Optional milestone ID to filter test launches by milestone
+-- @param input_test_project_ids: Optional array of test project IDs to filter test launches
+-- @param input_build_ids: Optional array of build IDs to filter test launches
+-- @returns TABLE: A table containing last completed tests
+DROP FUNCTION IF EXISTS metrics.get_completed_tests CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_completed_tests(
+    input_group_id          VARCHAR,
+    input_release_track_id  VARCHAR DEFAULT NULL,
+    input_milestone_id      VARCHAR DEFAULT NULL,
+    input_test_project_ids  VARCHAR[] DEFAULT NULL,
+    input_build_ids         VARCHAR[] DEFAULT NULL
+)
+RETURNS TABLE (
+    group_id            VARCHAR,
+    test_project_id     VARCHAR,
+    test_definition_id  VARCHAR,
+    test_result         VARCHAR,
+    test_type           VARCHAR,
+    test_session_id     VARCHAR,
+    test_launch_id      VARCHAR
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT DISTINCT ON (group_id, test_project_id, test_definition_id)
+        tl.group_id,
+        tl.test_project_id,
+        tl.test_definition_id,
+        tl.test_result,
+        tp.test_type,
+        tl.test_session_id,
+        tl.test_launch_id
+    FROM metrics.test_launches tl
+    LEFT JOIN config.test_projects tp
+        ON tp.group_id = tl.group_id AND tp.test_project_id = tl.test_project_id
+    JOIN metrics.test_session_builds tsb
+        ON tsb.group_id = tl.group_id
+        AND tsb.test_session_id = tl.test_session_id
+    WHERE tl.group_id = input_group_id
+        AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
+        AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
+        AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
+            SELECT ma.build_id
+            FROM config.milestone_apps ma
+            WHERE ma.group_id = input_group_id
+              AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
+              AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
+        ))
+    ORDER BY group_id, test_project_id, test_definition_id, created_at DESC;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
+-- Function to get last completed tests grouped by build ID
+-- @param input_group_id: Optional group ID to filter test launches by milestone
+-- @param input_release_track_id: Optional release track ID to filter test launches by milestone
+-- @param input_milestone_id: Optional milestone ID to filter test launches by milestone
+-- @param input_test_project_ids: Optional array of test project IDs to filter test launches
+-- @param input_build_ids: Optional array of build IDs to filter test launches
+-- @returns TABLE: A table containing last completed tests
+DROP FUNCTION IF EXISTS metrics.get_build_completed_tests CASCADE;
+CREATE OR REPLACE FUNCTION metrics.get_build_completed_tests(
+    input_group_id          VARCHAR,
+    input_release_track_id  VARCHAR DEFAULT NULL,
+    input_milestone_id      VARCHAR DEFAULT NULL,
+    input_test_project_ids  VARCHAR[] DEFAULT NULL,
+    input_build_ids         VARCHAR[] DEFAULT NULL
+)
+RETURNS TABLE (
+    group_id            VARCHAR,
+    app_id              VARCHAR,
+    build_id            VARCHAR,
+    test_project_id     VARCHAR,
+    test_definition_id  VARCHAR,
+    test_result         VARCHAR,
+    test_type           VARCHAR,
+    test_session_id     VARCHAR,
+    test_launch_id      VARCHAR
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT DISTINCT ON (group_id, app_id, build_id, test_project_id, test_definition_id)
+        tl.group_id,
+        b.app_id,
+        tsb.build_id,
+        tl.test_project_id,
+        tl.test_definition_id,
+        tl.test_result,
+        tp.test_type,
+        tl.test_session_id,
+        tl.test_launch_id
+    FROM metrics.test_launches tl
+    LEFT JOIN config.test_projects tp
+        ON tp.group_id = tl.group_id AND tp.test_project_id = tl.test_project_id
+    JOIN metrics.test_session_builds tsb
+        ON tsb.group_id = tl.group_id
+        AND tsb.test_session_id = tl.test_session_id
+    JOIN metrics.builds b
+        ON b.group_id = tsb.group_id AND b.build_id = tsb.build_id
+    WHERE tl.group_id = input_group_id
+        AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
+        AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
+        AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
+            SELECT ma.build_id
+            FROM config.milestone_apps ma
+            WHERE ma.group_id = input_group_id
+              AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
+              AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
+        ))
+    ORDER BY tl.group_id, b.app_id, tsb.build_id, tl.test_project_id, tl.test_definition_id, tl.created_at DESC;
+END;
+$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
+
+-----------------------------------------------------------------
 -- Function to get milestone coverage by aggregating builds across all apps in a milestone
 -- @param input_group_id: The group ID of the milestone
 -- @param input_release_track_id: The release track ID of the milestone
@@ -1611,52 +1729,6 @@ BEGIN
             input_coverage_period_from      := input_coverage_period_from,
             include_smart_coverage          := include_smart_coverage
         ) b;
-END;
-$$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
-
------------------------------------------------------------------
--- Function to get completed test counts (passed, failed, total)
--- @param input_group_id: Optional group ID to filter test launches by milestone
--- @param input_release_track_id: Optional release track ID to filter test launches by milestone
--- @param input_milestone_id: Optional milestone ID to filter test launches by milestone
--- @param input_build_ids: Optional array of build IDs to filter test launches
--- @param input_test_project_ids: Optional array of test project IDs to filter test launches
--- @returns TABLE: A table containing last completed tests
-DROP FUNCTION IF EXISTS metrics.get_milestone_completed_tests CASCADE;
-CREATE OR REPLACE FUNCTION metrics.get_milestone_completed_tests(
-    input_group_id         VARCHAR,
-    input_release_track_id VARCHAR,
-    input_milestone_id     VARCHAR,
-    input_build_ids        VARCHAR[] DEFAULT NULL,
-    input_test_project_ids VARCHAR[] DEFAULT NULL
-)
-RETURNS TABLE (
-    group_id VARCHAR,
-    test_project_id VARCHAR,
-    test_definition_id VARCHAR,
-    test_result VARCHAR
-)
-AS $$
-BEGIN
-    RETURN QUERY
-    SELECT DISTINCT ON (group_id, test_project_id, test_definition_id)
-        tl.group_id,
-        tl.test_project_id,
-        tl.test_definition_id,
-        tl.test_result
-    FROM metrics.test_launches tl
-    JOIN metrics.test_session_builds tsb ON tsb.group_id = tl.group_id AND tsb.test_session_id = tl.test_session_id
-    WHERE tl.group_id = input_group_id
-        AND (input_build_ids IS NULL OR tsb.build_id = ANY(input_build_ids))
-        AND (input_test_project_ids IS NULL OR tl.test_project_id = ANY(input_test_project_ids))
-        AND ((input_release_track_id IS NULL AND input_milestone_id IS NULL) OR tsb.build_id IN (
-            SELECT ma.build_id
-            FROM config.milestone_apps ma
-            WHERE ma.group_id = input_group_id
-              AND (input_release_track_id IS NULL OR ma.track_id = input_release_track_id)
-              AND (input_milestone_id IS NULL OR ma.milestone_id = input_milestone_id)
-        ))
-    ORDER BY group_id, test_project_id, test_definition_id, created_at DESC;
 END;
 $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
 
@@ -1937,15 +2009,16 @@ BEGIN
         ) bc
     ),
     completed AS (
-        SELECT DISTINCT ON (a.app_id, tl.test_project_id, tl.test_definition_id)
-            a.app_id,
-            tl.test_project_id,
-            tl.test_definition_id,
-            tl.test_result
-        FROM apps a
-        JOIN metrics.test_session_builds tsb ON tsb.group_id = input_group_id AND tsb.build_id = a.build_id
-        JOIN metrics.test_launches tl ON tl.group_id = tsb.group_id AND tl.test_session_id = tsb.test_session_id
-        ORDER BY a.app_id, tl.test_project_id, tl.test_definition_id, tl.created_at DESC
+        SELECT
+            bct.app_id,
+            bct.test_project_id,
+            bct.test_definition_id,
+            bct.test_result
+        FROM metrics.get_build_completed_tests(
+            input_group_id => input_group_id,
+            input_release_track_id => input_release_track_id,
+            input_milestone_id => input_milestone_id
+        ) bct
     ),
     test_counts AS (
         SELECT
@@ -2021,8 +2094,7 @@ BEGIN
         CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_missed_tests, 0) END::INT,
         CASE WHEN a.baseline_build_id IS NOT NULL THEN COALESCE(ic.impacted_tests, 0) END::INT
     FROM apps a
-    LEFT JOIN coverage cov ON cov.app_id = a.app_id
-        AND cov.build_id = a.build_id
+    LEFT JOIN coverage cov ON cov.app_id = a.app_id AND cov.build_id = a.build_id
     LEFT JOIN test_counts tcn ON tcn.app_id = a.app_id
     LEFT JOIN impacted_counts ic ON ic.app_id = a.app_id
     ;
@@ -2089,7 +2161,7 @@ BEGIN
             ct.test_project_id,
             ct.test_definition_id,
             ct.test_result
-        FROM metrics.get_milestone_completed_tests(
+        FROM metrics.get_completed_tests(
             input_group_id         => input_group_id,
             input_release_track_id => input_release_track_id,
             input_milestone_id     => input_milestone_id

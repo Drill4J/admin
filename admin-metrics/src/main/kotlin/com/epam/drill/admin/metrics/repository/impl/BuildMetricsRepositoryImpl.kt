@@ -39,6 +39,104 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
         ).isNotEmpty()
     }
 
+    override suspend fun getBuildOverallReport(
+        groupId: String,
+        appId: String,
+        buildId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append("""
+                SELECT
+                    cov.aggregated_probes_coverage_ratio,
+                    cov.aggregated_methods_coverage_ratio,
+                    cov.aggregated_tested_methods,
+                    cov.aggregated_missed_methods,
+                    cov.total_methods,
+                    qg.code_coverage_target_percentage,
+                    qg.method_coverage_target_percentage,
+                    qg.tests_passed_target_percentage,
+                    t.passed_count,
+                    t.failed_count,
+                    t.total_count
+                FROM metrics.get_builds_with_coverage_v3(
+                    input_build_ids => ARRAY[?::VARCHAR]
+                ) cov
+            """.trimIndent(), buildId)
+            append("""
+                LEFT JOIN config.app_quality_gates qg ON qg.group_id = ? AND qg.app_id = ?
+            """.trimIndent(), groupId, appId)
+            append(
+                """          
+                CROSS JOIN (
+                    SELECT
+                        COUNT(*) FILTER (WHERE latest.test_result = 'PASSED')::INT AS passed_count,
+                        COUNT(*) FILTER (WHERE latest.test_result = 'FAILED')::INT AS failed_count,
+                        COUNT(*)::INT                                              AS total_count
+                    FROM metrics.get_completed_tests(
+                        input_group_id => ?,
+                        input_build_ids => ARRAY[?::VARCHAR]
+                    ) latest
+                ) t
+                """.trimIndent(),
+                groupId, buildId
+            )
+        }.firstOrNull()
+    }
+
+    override suspend fun getBuildImpactReport(
+        groupId: String,
+        appId: String,
+        buildId: String,
+        baselineBuildId: String,
+    ): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append("""
+                SELECT
+                    cov.aggregated_change_probes_coverage_ratio,
+                    cov.aggregated_change_methods_coverage_ratio,
+                    cov.aggregated_tested_change_methods,
+                    cov.aggregated_missed_change_methods,
+                    cov.total_change_methods,
+                    qg.change_coverage_target_percentage,
+                    qg.change_methods_coverage_target_percentage,
+                    qg.impacted_tests_passed_target_percentage,
+                    t.passed_count,
+                    t.failed_count,
+                    t.missed_count,
+                    t.total_count
+                FROM metrics.get_builds_with_coverage_v3(
+                    input_build_ids          => ARRAY[?::VARCHAR],
+                    input_baseline_build_ids => ARRAY[?::VARCHAR]
+                ) cov
+            """.trimIndent(), buildId, baselineBuildId)
+            append("""
+                LEFT JOIN config.app_quality_gates qg ON qg.group_id = ? AND qg.app_id = ?        
+            """.trimIndent(), groupId, appId)
+            append(
+                """                    
+                CROSS JOIN (
+                    SELECT
+                        COUNT(*) FILTER (WHERE ct.test_result = 'PASSED')::INT AS passed_count,
+                        COUNT(*) FILTER (WHERE ct.test_result = 'FAILED')::INT AS failed_count,
+                        COUNT(*) FILTER (WHERE ct.test_result IS NULL)::INT    AS missed_count,
+                        COUNT(*)::INT                                          AS total_count
+                    FROM metrics.get_impacted_tests_v3(
+                        input_build_id          => ?,
+                        input_baseline_build_id => ?
+                    ) it
+                    LEFT JOIN metrics.get_completed_tests(
+                        input_group_id => ?,
+                        input_build_ids => ARRAY[?::VARCHAR]
+                    ) ct 
+                        ON ct.test_project_id = it.test_project_id 
+                        AND ct.test_definition_id = it.test_definition_id
+                ) t
+                """.trimIndent(),
+                buildId, baselineBuildId, groupId, buildId
+            )
+        }.firstOrNull()
+    }
+
     override suspend fun getGroups(): List<String> = transaction {
         executeQueryReturnMap(
             """

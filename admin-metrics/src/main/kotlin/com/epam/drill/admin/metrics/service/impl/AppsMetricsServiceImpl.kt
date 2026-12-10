@@ -226,6 +226,62 @@ class AppsMetricsServiceImpl(
         return CoverageUnitSummaryView(slices = mapToCoverageUnitSlices(row, unit))
     }
 
+    override suspend fun getBuildOverallReport(groupId: String, appId: String, buildId: String): BuildReportView = transaction {
+        val report = buildMetricsRepository.getBuildOverallReport(groupId, appId, buildId)
+            ?: return@transaction BuildReportView(
+                appId = appId, buildId = buildId, baselineBuildId = null,
+                status = QualityGateStatus.CALCULATING,
+            )
+        val targets = report.overallTargets()
+        val hasAnyTarget = targets.codeCoverageTargetPercentage != null ||
+                targets.methodsCoverageTargetPercentage != null ||
+                targets.passedTestsTargetPercentage != null
+        buildReport(
+            appId = appId, buildId = buildId, baselineBuildId = null,
+            hasAnyTarget = hasAnyTarget,
+            code = overallCodeCoverage(report, targets.codeCoverageTargetPercentage),
+            methods = overallMethodCoverage(report, targets.methodsCoverageTargetPercentage),
+            tests = overallTestsResult(report, targets.passedTestsTargetPercentage),
+        )
+    }
+
+    override suspend fun getBuildImpactReport(groupId: String, appId: String, buildId: String, baselineBuildId: String): BuildReportView = transaction {
+        val report = buildMetricsRepository.getBuildImpactReport(groupId, appId, buildId, baselineBuildId)
+            ?: return@transaction BuildReportView(
+                appId = appId, buildId = buildId, baselineBuildId = baselineBuildId,
+                status = QualityGateStatus.CALCULATING,
+            )
+        val targets = report.impactTargets()
+        val hasAnyTarget = targets.changeCodeCoverageTargetPercentage != null ||
+                targets.changeMethodsCoverageTargetPercentage != null ||
+                targets.impactedPassedTestsTargetPercentage != null
+        buildReport(
+            appId = appId, buildId = buildId, baselineBuildId = baselineBuildId,
+            hasAnyTarget = hasAnyTarget,
+            code = impactCodeCoverage(report, targets.changeCodeCoverageTargetPercentage),
+            methods = impactMethodCoverage(report, targets.changeMethodsCoverageTargetPercentage),
+            tests = impactTestsResult(report, targets.impactedPassedTestsTargetPercentage),
+        )
+    }
+
+    private fun buildReport(
+        appId: String,
+        buildId: String?,
+        baselineBuildId: String?,
+        hasAnyTarget: Boolean,
+        code: QualityGateCodeCoverageResult,
+        methods: QualityGateMethodCoverageResult,
+        tests: QualityGateTestsResult?,
+    ) = BuildReportView(
+        appId = appId,
+        buildId = buildId,
+        baselineBuildId = baselineBuildId,
+        status = gateStatus(hasAnyTarget, code, methods, tests),
+        codeCoveragePercentage = code,
+        methodsCoverage = methods,
+        passedTests = tests,
+    )
+
     private enum class CoverageUnit { PROBES, METHODS }
 
     override suspend fun getBuildTestTypesOverallChart(

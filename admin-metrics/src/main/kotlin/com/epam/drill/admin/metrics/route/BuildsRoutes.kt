@@ -25,7 +25,6 @@ import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.models.TestCriteria
 import com.epam.drill.admin.metrics.route.Apps.AppId
 import com.epam.drill.admin.metrics.service.AppsMetricsService
-import com.epam.drill.admin.metrics.views.BuildReportView
 import com.epam.drill.admin.metrics.views.MethodView
 import com.epam.drill.admin.metrics.views.PagedList
 import com.epam.drill.admin.metrics.views.TestImpactStatus
@@ -221,10 +220,15 @@ class Builds(val parent: AppId) {
         }
 
         @Resource("/overall-report")
-        class OverallReport(val parent: AppId)
+        class OverallReport(
+            val parent: BuildId,
+        )
 
         @Resource("/impact-report")
-        class ImpactReport(val parent: AppId)
+        class ImpactReport(
+            val parent: BuildId,
+            val baselineBuildId: String,
+        )
     }
 }
 
@@ -760,15 +764,26 @@ private suspend fun getImpactedMethods(
 }
 
 fun Route.getBuildOverallReport() {
-    get<Builds.BuildId.OverallReport> { _ ->
-        val data: BuildReportView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<AppsMetricsService>()
+    get<Builds.BuildId.OverallReport> { params ->
+        val data = metricsService.getBuildOverallReport(
+            groupId = params.parent.groupId,
+            appId = params.parent.appId,
+            buildId = params.parent.buildId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
 
 fun Route.getBuildImpactReport() {
-    get<Builds.BuildId.ImpactReport> { _ ->
-        val data: BuildReportView = TODO("Not yet implemented")
+    val metricsService by closestDI().instance<AppsMetricsService>()
+    get<Builds.BuildId.ImpactReport> { params ->
+        val data = metricsService.getBuildImpactReport(
+            groupId = params.parent.groupId,
+            appId = params.parent.appId,
+            buildId = params.parent.buildId,
+            baselineBuildId = params.baselineBuildId,
+        )
         call.respond(HttpStatusCode.OK, ApiResponse(data))
     }
 }
