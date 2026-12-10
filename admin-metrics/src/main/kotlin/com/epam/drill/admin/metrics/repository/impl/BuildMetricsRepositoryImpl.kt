@@ -265,11 +265,11 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
                 WITH test_types AS (
                     SELECT
                         COALESCE(tp.test_type, 'other')                   AS test_type,
-                        ARRAY_AGG(DISTINCT bc.test_project_id)::VARCHAR[] AS test_project_ids
-                    FROM metrics.build_coverage bc
-                    LEFT JOIN config.test_projects tp
-                        ON tp.group_id = bc.group_id AND tp.test_project_id = bc.test_project_id
-                    WHERE bc.build_id = ?
+                        ARRAY_AGG(DISTINCT ts.test_project_id)::VARCHAR[] AS test_project_ids
+                    FROM metrics.test_session_builds tsb
+                    JOIN metrics.test_sessions ts ON ts.group_id = tsb.group_id AND ts.test_session_id = tsb.test_session_id
+                    LEFT JOIN config.test_projects tp ON tp.group_id = ts.group_id AND tp.test_project_id = ts.test_project_id
+                    WHERE tsb.build_id = ?
                     GROUP BY 1
                 )
                 SELECT

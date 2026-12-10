@@ -18,12 +18,14 @@ package com.epam.drill.admin.metrics
 import com.epam.drill.admin.writer.rawdata.route.payload.InstancePayload
 import io.ktor.client.request.get
 import kotlinx.coroutines.runBlocking
+import kotlin.reflect.cast
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private const val testProject = "project-api"
+private const val apiTests = "project-api"
+private const val e2eTests = "project-e2e"
 
 private fun chartUrl(build: InstancePayload, chart: String) =
     "/groups/$testGroup/apps/$testApp/builds/${build.buildId}/test-types/$chart"
@@ -34,19 +36,22 @@ class BuildChartsApiTest : MetricsApiTests() {
     fun `overall test types chart groups build coverage by registered test type`() {
         havingData {
             build1 has listOf(method1, method2)
-            test1 of session1.testProjectId(testProject) covers method1 on build1
+            test1 of session1.testProjectId(apiTests) covers method1 on build1
+            test2 of session2.testProjectId(e2eTests) covers method2 on build1
         }.apply {
             runBlocking {
-                putTestProject(testGroup, testProject, testType = "api")
+                putTestProject(testGroup, apiTests, testType = "api")
+                putTestProject(testGroup, e2eTests, testType = "e2e")
             }
         }.expectThat {
             client.get(chartUrl(build1, "overall-chart")).returnsSingle { chart ->
-                val byType = chart["byTestType"] as List<*>
-                val entry = byType.single() as Map<*, *>
-                assertEquals("api", entry["testType"])
-                assertEquals(chart["probesTotal"], entry["probesTotal"])
-                assertEquals(chart["probesCovered"], entry["probesCovered"])
-                assertTrue((chart["probesCovered"] as Number).toInt() > 0)
+                val byType = (chart["byTestType"] as List<*>).map { it as Map<*, *> }
+                assertTrue(byType.any { entry ->
+                    entry["testType"] == "api" && entry["probesCovered"] == method1.probesCount
+                }, "Expected to find test1 grouped under 'api' test type with correct coverage")
+                assertTrue(byType.any { entry ->
+                    entry["testType"] == "e2e" && entry["probesCovered"] == method2.probesCount
+                }, "Expected to find test2 grouped under 'e2e' test type with correct coverage")
             }
         }
     }
@@ -55,7 +60,7 @@ class BuildChartsApiTest : MetricsApiTests() {
     fun `overall test types chart puts unregistered test projects into other`() {
         havingData {
             build1 has listOf(method1, method2)
-            test1 of session1.testProjectId(testProject) covers method1 on build1
+            test1 of session1.testProjectId(apiTests) covers method1 on build1
         }.expectThat {
             client.get(chartUrl(build1, "overall-chart")).returnsSingle { chart ->
                 val byType = chart["byTestType"] as List<*>
@@ -69,10 +74,10 @@ class BuildChartsApiTest : MetricsApiTests() {
     fun `impact test types chart is empty without baseline`() {
         havingData {
             build1 has listOf(method1, method2)
-            test1 of session1.testProjectId(testProject) covers method1 on build1
+            test1 of session1.testProjectId(apiTests) covers method1 on build1
         }.apply {
             runBlocking {
-                putTestProject(testGroup, testProject, testType = "api")
+                putTestProject(testGroup, apiTests, testType = "api")
             }
         }.expectThat {
             client.get(chartUrl(build1, "impact-chart")).returnsSingle { chart ->
@@ -89,10 +94,10 @@ class BuildChartsApiTest : MetricsApiTests() {
         havingData {
             build1 has listOf(method1, method2)
             build2 hasModified method2 comparedTo build1
-            test1 of session1.testProjectId(testProject) covers method2 on build2
+            test1 of session1.testProjectId(apiTests) covers method2 on build2
         }.apply {
             runBlocking {
-                putTestProject(testGroup, testProject, testType = "api")
+                putTestProject(testGroup, apiTests, testType = "api")
             }
         }.expectThat {
             client.get(chartUrl(build2, "impact-chart?baselineBuildId=${build1.buildId}")).returnsSingle { chart ->
