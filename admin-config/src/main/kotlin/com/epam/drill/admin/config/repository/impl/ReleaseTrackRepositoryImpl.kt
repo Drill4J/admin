@@ -68,4 +68,10 @@ class ReleaseTrackRepositoryImpl : ReleaseTrackRepository {
     }
 
     override fun getListLight(groupId: String): List<ReleaseTrackRow> = getList(groupId)
+
+    override fun getApps(groupId: String, trackId: String): List<String> {
+        return ReleaseTrackAppTable.selectAll()
+            .where { (ReleaseTrackAppTable.groupId eq groupId) and (ReleaseTrackAppTable.trackId eq trackId) }
+            .map { it[ReleaseTrackAppTable.appId] }
+    }
 }

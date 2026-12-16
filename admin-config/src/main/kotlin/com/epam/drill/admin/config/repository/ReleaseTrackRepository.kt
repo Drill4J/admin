@@ -23,6 +23,7 @@ interface ReleaseTrackRepository {
     fun deleteApps(groupId: String, trackId: String)
     fun getList(groupId: String): List<ReleaseTrackRow>
     fun getListLight(groupId: String): List<ReleaseTrackRow>
+    fun getApps(groupId: String, trackId: String): List<String>
 }
 
 data class ReleaseTrackRow(

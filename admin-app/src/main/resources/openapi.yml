@@ -2283,7 +2283,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/ReleaseTrackListDataResponse'
 
   /api/groups/{groupId}/release-tracks/{trackId}/milestones:
     put:
@@ -5419,6 +5419,46 @@ components:
       properties:
         trackId:
           type: string
+    MilestoneLatestView:
+      type: object
+      properties:
+        milestoneId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        baselineMilestoneId:
+          type: string
+          nullable: true
+    ReleaseTrackView:
+      type: object
+      required:
+        - trackId
+        - createdAt
+        - milestoneCount
+        - apps
+      properties:
+        trackId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        milestoneCount:
+          type: integer
+        latest:
+          $ref: '#/components/schemas/MilestoneLatestView'
+          nullable: true
+        apps:
+          type: array
+          items:
+            type: string
+    ReleaseTrackListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleaseTrackView'
     MilestonePayload:
       type: object
       required:

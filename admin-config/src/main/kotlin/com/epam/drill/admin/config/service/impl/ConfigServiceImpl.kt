@@ -53,6 +53,7 @@ class ConfigServiceImpl(
             val milestones = milestoneRepository.getList(groupId, track.trackId)
             val latest = milestones.firstOrNull()
             val baseline = if (milestones.size > 1) milestones[1] else null
+            val apps = releaseTrackRepository.getApps(groupId, track.trackId)
             ReleaseTrackView(
                 trackId = track.trackId,
                 createdAt = track.createdAt.toKotlinLocalDateTime(),
@@ -63,7 +64,8 @@ class ConfigServiceImpl(
                         createdAt = it.createdAt.toKotlinLocalDateTime(),
                         baselineMilestoneId = baseline?.milestoneId
                     )
-                }
+                },
+                apps = apps
             )
         }
     }

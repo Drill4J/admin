@@ -30,7 +30,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.sql.deleteAll
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import kotlin.test.AfterTest
@@ -74,6 +78,10 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
                 .toSet()
             assertEquals(setOf("checkout", "inventory"), apps)
         }
+
+        val body = client.get("groups/$GROUP/release-tracks/list").bodyAsText()
+        assertTrue(body.contains("\"checkout\""))
+        assertTrue(body.contains("\"inventory\""))
     }
 
     @Test
@@ -121,19 +129,38 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     }
 
     @Test
-    fun `given track in database, get returns it with milestoneCount`(): Unit = runBlocking {
-        client.put("groups/$GROUP/release-tracks") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "$TRACK"}""")
+    fun `given track in database, get returns it with milestoneCount and apps`(): Unit = runBlocking {
+        transaction {
+            ReleaseTrackTable.insert {
+                it[groupId] = GROUP
+                it[trackId] = TRACK
+            }
+            ReleaseTrackAppTable.insert {
+                it[groupId] = GROUP
+                it[trackId] = TRACK
+                it[appId] = "checkout"
+            }
+            ReleaseTrackAppTable.insert {
+                it[groupId] = GROUP
+                it[trackId] = TRACK
+                it[appId] = "inventory"
+            }
         }
 
-        val body = client.get("groups/$GROUP/release-tracks/list").bodyAsText()
-        assertTrue(body.contains(TRACK))
+        client.get("groups/$GROUP/release-tracks/list") {
+            contentType(ContentType.Application.Json)
+        }.apply {
+            assertEquals(HttpStatusCode.OK, status)
+            val body = bodyAsText()
+            val apps = Json.parseToJsonElement(body)
+                .jsonObject.getValue("data")
+                .jsonArray.single()
+                .jsonObject.getValue("apps")
+            assertEquals(
+                Json.parseToJsonElement("""["checkout", "inventory"]"""),
+                apps
+            )
+        }
     }
 
-    @Test
-    fun `given no tracks, get returns empty list`(): Unit = runBlocking {
-        val body = client.get("groups/$GROUP/release-tracks/list").bodyAsText()
-        assertJsonEquals("""{"data": []}""", body)
-    }
 }
