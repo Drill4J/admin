@@ -161,6 +161,20 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
         }
     }
 
+    override suspend fun getApplication(groupId: String, appId: String): Map<String, Any?>? = transaction {
+        executeQueryReturnMap {
+            append(
+                """
+                SELECT DISTINCT
+                    group_id,
+                    app_id
+                FROM metrics.builds
+                """.trimIndent()
+            )
+            appendOptional(" WHERE builds.group_id = ? AND builds.app_id = ?", groupId, appId)
+        }.firstOrNull()
+    }
+
     override suspend fun getBuilds(
         groupId: String, appId: String,
         branches: List<String>, envIds: List<String>,

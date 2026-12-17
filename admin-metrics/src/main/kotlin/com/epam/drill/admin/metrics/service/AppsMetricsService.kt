@@ -29,6 +29,8 @@ interface AppsMetricsService {
         groupId: String? = null,
     ): List<ApplicationView>
 
+    suspend fun getApplication(groupId: String, appId: String): ApplicationView
+
     suspend fun getBuilds(
         groupId: String,
         appId: String,

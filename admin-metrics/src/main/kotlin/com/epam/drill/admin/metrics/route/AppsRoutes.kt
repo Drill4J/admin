@@ -89,6 +89,7 @@ class Apps(val parent: Groups.GroupId) {
 
 fun Route.appsRoutes() {
     getApps()
+    getApp()
     getAppBranches()
     getAppEnvIds()
     getAppTestTags()
@@ -103,6 +104,18 @@ fun Route.getApps() {
     get<Apps> { params ->
         val data = metricsService.getApplications(
             groupId = params.parent.groupId,
+        )
+        this.call.respond(HttpStatusCode.OK, ApiResponse(data))
+    }
+}
+
+fun Route.getApp() {
+    val metricsService by closestDI().instance<AppsMetricsService>()
+
+    get<Apps.AppId> { params ->
+        val data = metricsService.getApplication(
+            groupId = params.groupId,
+            appId = params.appId,
         )
         this.call.respond(HttpStatusCode.OK, ApiResponse(data))
     }

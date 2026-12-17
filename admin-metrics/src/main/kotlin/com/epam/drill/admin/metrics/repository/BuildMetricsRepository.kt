@@ -29,6 +29,7 @@ interface BuildMetricsRepository {
     suspend fun getGroups(): List<String>
 
     suspend fun getApplications(groupId: String? = null): List<Map<String, Any?>>
+    suspend fun getApplication(groupId: String, appId: String): Map<String, Any?>?
 
     suspend fun getBuilds(
         groupId: String,

@@ -331,6 +331,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
   /api/groups/{groupId}/apps/{appId}:
+    get:
+      summary: Get application
+      description: Retrieves a registered application by its group ID and application ID.
+      operationId: getApplication
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Application details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ApplicationView'
+        '404':
+          description: Application not found
     delete:
       summary: Delete all app data (all builds, coverage, methods, instances, metrics)
       description: |
@@ -4385,6 +4418,13 @@ components:
           type: array
           items:
             type: object
+    ApplicationView:
+      type: object
+      properties:
+        groupId:
+          type: string
+        appId:
+          type: string
     MessageResponse:
       type: object
       properties:

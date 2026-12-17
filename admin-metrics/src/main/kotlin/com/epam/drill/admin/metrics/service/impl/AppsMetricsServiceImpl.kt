@@ -65,6 +65,15 @@ class AppsMetricsServiceImpl(
         }
     }
 
+    override suspend fun getApplication(groupId: String, appId: String): ApplicationView = transaction {
+        val application = buildMetricsRepository.getApplication(groupId, appId)
+            ?: throw ResourceNotFoundException("Application $appId not found in group $groupId")
+        ApplicationView(
+            groupId = application["group_id"] as String,
+            appId = application["app_id"] as String,
+        )
+    }
+
     override suspend fun getBuilds(
         groupId: String,
         appId: String,
