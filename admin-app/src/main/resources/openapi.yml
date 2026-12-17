@@ -1353,6 +1353,83 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impacted-tests/filter-options:
+    post:
+      summary: Get impacted test filter options
+      description: |
+        Returns available test filter values for impacted tests, scoped to the target and baseline builds
+        and the method and coverage filters supplied in the request body.
+      operationId: postImpactedTestsFilterOptions
+      tags:
+        - builds
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: buildId
+          in: path
+          required: true
+          description: Internal build identifier.
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          description: Internal build identifier of the baseline (older) build to compare against.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImpactedTestFilters'
+      responses:
+        '200':
+          description: Available filter values for impacted tests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      testPaths:
+                        type: array
+                        items:
+                          type: string
+                      testNames:
+                        type: array
+                        items:
+                          type: string
+                      testRunners:
+                        type: array
+                        items:
+                          type: string
+                      testTags:
+                        type: array
+                        items:
+                          type: string
+                      testTaskIds:
+                        type: array
+                        items:
+                          type: string
+                      testProjectIds:
+                        type: array
+                        items:
+                          type: string
   /api/groups/{groupId}/apps/{appId}/builds/{buildId}/methods:
     get:
       summary: Get coverage by methods for a build
@@ -1963,6 +2040,50 @@ paths:
       responses:
         '200':
           description: Paginated list of environment IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDataResponse'
+  /api/groups/{groupId}/apps/{appId}/test-tags:
+    get:
+      summary: Get app test tags
+      description: Retrieves distinct test tags from builds of the specified application.
+      operationId: getAppTestTags
+      tags:
+        - applications
+      security:
+        - apiKeyAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Unique identifier for the application group.
+          schema:
+            type: string
+        - name: appId
+          in: path
+          required: true
+          description: Unique identifier for the application.
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated list of test tags
           content:
             application/json:
               schema:
@@ -5134,6 +5255,34 @@ components:
             - $ref: '#/components/schemas/SmartCoverageSettings'
           description: Smart coverage aggregation settings. Set to null to use the system default.
     # Metrics Request Schemas
+    ImpactedTestFilters:
+      type: object
+      description: Method and coverage filters used to retrieve impacted test filter options.
+      properties:
+        packageName:
+          type: string
+          nullable: true
+        className:
+          type: string
+          nullable: true
+        methodName:
+          type: string
+          nullable: true
+        methodSignature:
+          type: string
+          nullable: true
+        excludeMethodSignatures:
+          type: array
+          items:
+            type: string
+        coverageBranches:
+          type: array
+          items:
+            type: string
+        coverageAppEnvIds:
+          type: array
+          items:
+            type: string
     ImpactedTestsRequest:
       type: object
       description: |
