@@ -2301,15 +2301,15 @@ paths:
       responses:
         '200':
           description: App overall targets saved
-  /api/groups/{groupId}/apps/{appId}/overall-report:
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/overall-report:
     get:
-      summary: Get app overall quality gate report
+      summary: Get build overall quality gate report
       description: |
-        Returns the quality gate report for the latest build of the application,
+        Returns the quality gate report for the specified build,
         evaluating overall coverage metrics against configured targets.
-      operationId: getAppOverallReport
+      operationId: getBuildOverallReport
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
         - bearerAuth: [ ]
@@ -2324,22 +2324,27 @@ paths:
           required: true
           schema:
             type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         '200':
-          description: App overall quality gate report
+          description: Build overall quality gate report
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
-  /api/groups/{groupId}/apps/{appId}/impact-report:
+                $ref: '#/components/schemas/BuildReportDataResponse'
+  /api/groups/{groupId}/apps/{appId}/builds/{buildId}/impact-report:
     get:
-      summary: Get app impact quality gate report
+      summary: Get build impact quality gate report
       description: |
-        Returns the impact quality gate report for the latest build of the application,
+        Returns the impact quality gate report for the specified build,
         evaluating change coverage metrics against configured targets.
-      operationId: getAppImpactReport
+      operationId: getBuildImpactReport
       tags:
-        - applications
+        - builds
       security:
         - apiKeyAuth: [ ]
         - bearerAuth: [ ]
@@ -2354,13 +2359,23 @@ paths:
           required: true
           schema:
             type: string
+        - name: buildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: baselineBuildId
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         '200':
-          description: App impact quality gate report
+          description: Build impact quality gate report
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/BuildReportDataResponse'
 
   # Test Project Config Endpoints
   /api/groups/{groupId}/test-projects:
@@ -5826,6 +5841,30 @@ components:
           description: Impact report only. Tests that were impacted and never executed.
         totalCount:
           type: integer
+    BuildReportView:
+      type: object
+      properties:
+        appId:
+          type: string
+        buildId:
+          type: string
+          nullable: true
+        baselineBuildId:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/GateStatus'
+        codeCoveragePercentage:
+          $ref: '#/components/schemas/QualityGateMetricResult'
+        methodsCoverage:
+          $ref: '#/components/schemas/QualityGateMethodsResult'
+        passedTests:
+          $ref: '#/components/schemas/QualityGateTestsResult'
+    BuildReportDataResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildReportView'
     MilestoneOverallReportView:
       type: object
       properties:
