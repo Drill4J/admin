@@ -53,7 +53,7 @@ fun Route.configReleaseTracksRoutes() {
 
     put<ReleaseTracks> { params ->
         val payload = call.receive<ReleaseTrackPayload>()
-        configService.saveTrack(params.parent.groupId, payload.trackId, payload.apps)
+        configService.saveTrack(params.parent.groupId, payload.trackId, payload.apps, payload.testProjects)
         call.respond(HttpStatusCode.OK, ApiResponse(null))
     }
 

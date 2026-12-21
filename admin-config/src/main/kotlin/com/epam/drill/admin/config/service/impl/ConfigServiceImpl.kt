@@ -39,11 +39,21 @@ class ConfigServiceImpl(
     private val testProjectRepository: TestProjectRepository
 ) : ConfigService {
 
-    override suspend fun saveTrack(groupId: String, trackId: String, apps: List<String>) = transaction {
+    override suspend fun saveTrack(
+        groupId: String,
+        trackId: String,
+        apps: List<String>,
+        testProjects: List<String>
+    ) = transaction {
+        val testProjectIds = validateTestProjects(groupId, testProjects)
         releaseTrackRepository.upsert(groupId, trackId)
         releaseTrackRepository.deleteApps(groupId, trackId)
         if (apps.isNotEmpty()) {
             releaseTrackRepository.insertApps(groupId, trackId, apps.toSet())
+        }
+        releaseTrackRepository.deleteTestProjects(groupId, trackId)
+        if (testProjectIds.isNotEmpty()) {
+            releaseTrackRepository.insertTestProjects(groupId, trackId, testProjectIds.toSet())
         }
     }
 
@@ -65,7 +75,8 @@ class ConfigServiceImpl(
                         baselineMilestoneId = baseline?.milestoneId
                     )
                 },
-                apps = apps
+                apps = apps,
+                testProjects = releaseTrackRepository.getTestProjects(groupId, track.trackId)
             )
         }
     }
@@ -82,7 +93,7 @@ class ConfigServiceImpl(
     override suspend fun saveMilestone(groupId: String, trackId: String, payload: MilestonePayload) = transaction {
         require(payload.apps.isNotEmpty()) { "At least one app is required" }
         validateApps(groupId, trackId, payload)
-        validateTestProjects(groupId, payload)
+        validateTestProjects(groupId, payload.testProjects)
         milestoneRepository.upsertMilestone(groupId, trackId, payload.milestoneId)
         milestoneRepository.deleteApps(groupId, trackId, payload.milestoneId)
         milestoneRepository.insertApps(groupId, trackId, payload.milestoneId, payload.apps)
@@ -106,9 +117,9 @@ class ConfigServiceImpl(
 
     private fun validateTestProjects(
         groupId: String,
-        payload: MilestonePayload
+        testProjects: List<String>
     ): List<String> {
-        val testProjectIds = payload.testProjects.distinct()
+        val testProjectIds = testProjects.distinct()
         val validTestProjectIds = testProjectRepository.getTestProjectIdsByGroupId(groupId)
         val invalidTestProjectIds = testProjectIds.filter { it !in validTestProjectIds }
         require(invalidTestProjectIds.isEmpty()) {

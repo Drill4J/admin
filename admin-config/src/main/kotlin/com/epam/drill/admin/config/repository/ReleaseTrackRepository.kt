@@ -24,6 +24,9 @@ interface ReleaseTrackRepository {
     fun getList(groupId: String): List<ReleaseTrackRow>
     fun getListLight(groupId: String): List<ReleaseTrackRow>
     fun getApps(groupId: String, trackId: String): List<String>
+    fun insertTestProjects(groupId: String, trackId: String, testProjectIds: Set<String>)
+    fun deleteTestProjects(groupId: String, trackId: String)
+    fun getTestProjects(groupId: String, trackId: String): List<String>
 }
 
 data class ReleaseTrackRow(

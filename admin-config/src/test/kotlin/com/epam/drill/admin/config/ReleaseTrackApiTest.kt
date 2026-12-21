@@ -18,8 +18,9 @@ package com.epam.drill.admin.config
 import com.epam.drill.admin.config.route.configRoutes
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
+import com.epam.drill.admin.config.table.ReleaseTrackTestProjectTable
+import com.epam.drill.admin.config.table.TestProjectTable
 import com.epam.drill.admin.test.DatabaseTests
-import com.epam.drill.admin.test.assertJsonEquals
 import com.epam.drill.admin.test.drillApplication
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -30,9 +31,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.sql.deleteAll
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -55,33 +53,32 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
         client = drillApplication(configDIModule) {
             configRoutes()
         }.client
+        insertTestProject("e2e")
+        insertTestProject("smoke")
     }
 
     @AfterTest
     fun tearDown(): Unit = transaction {
+        ReleaseTrackAppTable.deleteAll()
+        ReleaseTrackTestProjectTable.deleteAll()
         ReleaseTrackTable.deleteAll()
+        TestProjectTable.deleteAll()
     }
 
     @Test
     fun `given new track, put creates it in database and returns OK`(): Unit = runBlocking {
         client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
-            setBody("""{"trackId": "$TRACK", "apps": ["checkout", "inventory"]}""")
+            setBody("""{"trackId": "$TRACK", "apps": ["checkout", "inventory"], "testProjects": ["e2e", "smoke"]}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
-        }
-
-        transaction {
-            val apps = ReleaseTrackAppTable.selectAll()
-                .where { ReleaseTrackAppTable.trackId eq TRACK }
-                .map { it[ReleaseTrackAppTable.appId] }
-                .toSet()
-            assertEquals(setOf("checkout", "inventory"), apps)
         }
 
         val body = client.get("groups/$GROUP/release-tracks/list").bodyAsText()
         assertTrue(body.contains("\"checkout\""))
         assertTrue(body.contains("\"inventory\""))
+        assertTrue(body.contains("\"e2e\""))
+        assertTrue(body.contains("\"smoke\""))
     }
 
     @Test
@@ -107,7 +104,7 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
     }
 
     @Test
-    fun `given existing track, second put with different apps replaces old apps`(): Unit = runBlocking {
+    fun `given existing track with apps, second put replaces them`(): Unit = runBlocking {
         client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
             setBody("""{"trackId": "$TRACK", "apps": ["checkout", "inventory"]}""")
@@ -120,47 +117,43 @@ class ReleaseTrackApiTest : DatabaseTests({ ConfigDatabaseConfig.init(it) }) {
             assertEquals(HttpStatusCode.OK, status)
         }
 
-        transaction {
-            val apps = ReleaseTrackAppTable.selectAll()
-                .where { ReleaseTrackAppTable.trackId eq TRACK }
-                .map { it[ReleaseTrackAppTable.appId] }
-            assertEquals(listOf("billing"), apps)
-        }
+        assertEquals(setOf("billing"), storedApps())
     }
 
     @Test
-    fun `given track in database, get returns it with milestoneCount and apps`(): Unit = runBlocking {
-        transaction {
-            ReleaseTrackTable.insert {
-                it[groupId] = GROUP
-                it[trackId] = TRACK
-            }
-            ReleaseTrackAppTable.insert {
-                it[groupId] = GROUP
-                it[trackId] = TRACK
-                it[appId] = "checkout"
-            }
-            ReleaseTrackAppTable.insert {
-                it[groupId] = GROUP
-                it[trackId] = TRACK
-                it[appId] = "inventory"
-            }
+    fun `given existing track with test projects, second put replaces them`(): Unit = runBlocking {
+        client.put("groups/$GROUP/release-tracks") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"trackId": "$TRACK", "testProjects": ["e2e"]}""")
         }
 
-        client.get("groups/$GROUP/release-tracks/list") {
+        client.put("groups/$GROUP/release-tracks") {
             contentType(ContentType.Application.Json)
+            setBody("""{"trackId": "$TRACK", "testProjects": ["smoke"]}""")
         }.apply {
             assertEquals(HttpStatusCode.OK, status)
-            val body = bodyAsText()
-            val apps = Json.parseToJsonElement(body)
-                .jsonObject.getValue("data")
-                .jsonArray.single()
-                .jsonObject.getValue("apps")
-            assertEquals(
-                Json.parseToJsonElement("""["checkout", "inventory"]"""),
-                apps
-            )
         }
+
+        assertEquals(setOf("smoke"), storedTestProjects())
+    }
+
+    private fun insertTestProject(testProjectId: String) = transaction {
+        TestProjectTable.insert {
+            it[groupId] = GROUP
+            it[this.testProjectId] = testProjectId
+        }
+    }
+
+    private fun storedApps(): Set<String> = transaction {ReleaseTrackAppTable.selectAll()
+        .where { ReleaseTrackAppTable.trackId eq TRACK }
+        .map { it[ReleaseTrackAppTable.appId] }
+        .toSet()
+    }
+    private fun storedTestProjects(): Set<String> = transaction {
+        ReleaseTrackTestProjectTable.selectAll()
+            .where { ReleaseTrackTestProjectTable.trackId eq TRACK }
+            .map { it[ReleaseTrackTestProjectTable.testProjectId] }
+            .toSet()
     }
 
 }

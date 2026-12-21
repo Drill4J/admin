@@ -20,6 +20,7 @@ import com.epam.drill.admin.config.repository.ReleaseTrackRepository
 import com.epam.drill.admin.config.repository.ReleaseTrackRow
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
+import com.epam.drill.admin.config.table.ReleaseTrackTestProjectTable
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -73,5 +74,27 @@ class ReleaseTrackRepositoryImpl : ReleaseTrackRepository {
         return ReleaseTrackAppTable.selectAll()
             .where { (ReleaseTrackAppTable.groupId eq groupId) and (ReleaseTrackAppTable.trackId eq trackId) }
             .map { it[ReleaseTrackAppTable.appId] }
+    }
+
+    override fun insertTestProjects(groupId: String, trackId: String, testProjectIds: Set<String>) {
+        ReleaseTrackTestProjectTable.batchInsert(testProjectIds) { testProjectId ->
+            this[ReleaseTrackTestProjectTable.groupId] = groupId
+            this[ReleaseTrackTestProjectTable.trackId] = trackId
+            this[ReleaseTrackTestProjectTable.testProjectId] = testProjectId
+        }
+    }
+
+    override fun deleteTestProjects(groupId: String, trackId: String) {
+        ReleaseTrackTestProjectTable.deleteWhere {
+            (ReleaseTrackTestProjectTable.groupId eq groupId) and (ReleaseTrackTestProjectTable.trackId eq trackId)
+        }
+    }
+
+    override fun getTestProjects(groupId: String, trackId: String): List<String> {
+        return ReleaseTrackTestProjectTable.selectAll()
+            .where {
+                (ReleaseTrackTestProjectTable.groupId eq groupId) and (ReleaseTrackTestProjectTable.trackId eq trackId)
+            }
+            .map { it[ReleaseTrackTestProjectTable.testProjectId] }
     }
 }

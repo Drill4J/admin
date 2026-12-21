@@ -23,7 +23,12 @@ import com.epam.drill.admin.config.model.ReleaseTrackView
 import com.epam.drill.admin.config.model.TestProjectPayload
 
 interface ConfigService {
-    suspend fun saveTrack(groupId: String, trackId: String, apps: List<String> = emptyList())
+    suspend fun saveTrack(
+        groupId: String,
+        trackId: String,
+        apps: List<String> = emptyList(),
+        testProjects: List<String> = emptyList()
+    )
     suspend fun getTracks(groupId: String): List<ReleaseTrackView>
     suspend fun getMilestones(groupId: String, trackId: String): List<MilestoneListItem>
     suspend fun saveMilestone(groupId: String, trackId: String, payload: MilestonePayload)

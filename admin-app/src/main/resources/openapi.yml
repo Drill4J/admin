@@ -2405,8 +2405,11 @@ paths:
 
   # Release Track Endpoints
   /api/groups/{groupId}/release-tracks:
-    post:
-      summary: Create a release track
+    put:
+      summary: Create or replace a release track
+      description: |
+        Creates the release track or updates an existing one. The lists of apps and test projects replace the
+        previously stored ones. Every test project must be registered in the group.
       operationId: createReleaseTrack
       tags:
         - release-tracks
@@ -2427,9 +2430,9 @@ paths:
               $ref: '#/components/schemas/ReleaseTrackPayload'
       responses:
         '200':
-          description: Track created
-        '409':
-          description: Track already exists
+          description: Track saved
+        '400':
+          description: Test projects are not registered in the group
 
   /api/groups/{groupId}/release-tracks/list:
     get:
@@ -5623,6 +5626,14 @@ components:
       properties:
         trackId:
           type: string
+        apps:
+          type: array
+          items:
+            type: string
+        testProjects:
+          type: array
+          items:
+            type: string
     MilestoneLatestView:
       type: object
       properties:
@@ -5641,6 +5652,7 @@ components:
         - createdAt
         - milestoneCount
         - apps
+        - testProjects
       properties:
         trackId:
           type: string
@@ -5653,6 +5665,10 @@ components:
           $ref: '#/components/schemas/MilestoneLatestView'
           nullable: true
         apps:
+          type: array
+          items:
+            type: string
+        testProjects:
           type: array
           items:
             type: string

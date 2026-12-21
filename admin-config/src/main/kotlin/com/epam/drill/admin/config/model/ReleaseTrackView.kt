@@ -24,5 +24,6 @@ data class ReleaseTrackView(
     val createdAt: LocalDateTime,
     val milestoneCount: Int,
     val latest: MilestoneLatestView?,
-    val apps: List<String> = emptyList()
+    val apps: List<String> = emptyList(),
+    val testProjects: List<String> = emptyList()
 )
