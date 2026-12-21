@@ -574,7 +574,7 @@ GET /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/overall-chart
 ```
 
 ```http
-GET /apiroups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart
+GET /api/groups/{groupId}/apps/{appId}/builds/{buildId}/test-types/impact-chart
     ?baselineBuildId=
 ```
 
