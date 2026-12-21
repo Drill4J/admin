@@ -15,7 +15,10 @@
  */
 package com.epam.drill.admin.config.repository
 
+import com.epam.drill.admin.config.model.TestProjectView
+
 interface TestProjectRepository {
     fun getTestProjectIdsByGroupId(groupId: String): Set<String>
+    fun getTestProjectsByGroupId(groupId: String): List<TestProjectView>
     fun upsert(groupId: String, testProjectId: String, testType: String)
 }

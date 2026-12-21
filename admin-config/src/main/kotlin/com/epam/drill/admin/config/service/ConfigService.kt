@@ -21,6 +21,7 @@ import com.epam.drill.admin.config.model.MilestonePayload
 import com.epam.drill.admin.config.model.OverallQualityGateTargets
 import com.epam.drill.admin.config.model.ReleaseTrackView
 import com.epam.drill.admin.config.model.TestProjectPayload
+import com.epam.drill.admin.config.model.TestProjectView
 
 interface ConfigService {
     suspend fun saveTrack(
@@ -48,5 +49,6 @@ interface ConfigService {
     suspend fun saveAppOverallTargets(groupId: String, appId: String, targets: OverallQualityGateTargets)
     suspend fun getAppImpactTargets(groupId: String, appId: String): ImpactQualityGateTargets?
     suspend fun saveAppImpactTargets(groupId: String, appId: String, targets: ImpactQualityGateTargets)
+    suspend fun getTestProjects(groupId: String): List<TestProjectView>
     suspend fun saveTestProject(groupId: String, payload: TestProjectPayload)
 }

@@ -2379,6 +2379,27 @@ paths:
 
   # Test Project Config Endpoints
   /api/groups/{groupId}/test-projects:
+    get:
+      summary: List test projects registered in the group
+      operationId: listTestProjects
+      tags:
+        - test-projects
+      security:
+        - apiKeyAuth: [ ]
+        - bearerAuth: [ ]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Registered test projects sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestProjectListDataResponse'
     put:
       summary: Create or update a test project
       operationId: saveTestProject
@@ -5619,6 +5640,23 @@ components:
         testType:
           type: string
           default: other
+    TestProjectView:
+      type: object
+      required:
+        - testProjectId
+        - testType
+      properties:
+        testProjectId:
+          type: string
+        testType:
+          type: string
+    TestProjectListDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestProjectView'
     ReleaseTrackPayload:
       type: object
       required:

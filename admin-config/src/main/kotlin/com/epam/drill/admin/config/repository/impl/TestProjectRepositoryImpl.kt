@@ -15,6 +15,7 @@
  */
 package com.epam.drill.admin.config.repository.impl
 
+import com.epam.drill.admin.config.model.TestProjectView
 import com.epam.drill.admin.config.repository.TestProjectRepository
 import com.epam.drill.admin.config.table.TestProjectTable
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -28,6 +29,18 @@ class TestProjectRepositoryImpl : TestProjectRepository {
             .where { TestProjectTable.groupId eq groupId }
             .map { it[TestProjectTable.testProjectId] }
             .toSet()
+    }
+
+    override fun getTestProjectsByGroupId(groupId: String): List<TestProjectView> {
+        return TestProjectTable.selectAll()
+            .where { TestProjectTable.groupId eq groupId }
+            .orderBy(TestProjectTable.testProjectId)
+            .map {
+                TestProjectView(
+                    testProjectId = it[TestProjectTable.testProjectId],
+                    testType = it[TestProjectTable.testType]
+                )
+            }
     }
 
     override fun upsert(groupId: String, testProjectId: String, testType: String) {
