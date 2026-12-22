@@ -1250,6 +1250,8 @@ class AppsMetricsServiceImpl(
         committedAt = (row["committed_at"] as LocalDateTime?)?.toKotlinLocalDateTime(),
         appEnvIds = (row["app_env_ids"] as List<String>?) ?: emptyList(),
         totalClasses = (row["total_classes"] as? Number)?.toInt() ?: 0,
+        totalPackages = (row["total_packages"] as? Number)?.toInt() ?: 0,
+        deploymentCount = (row["deployment_count"] as? Number)?.toInt() ?: 0,
         totalMethods = (row["total_methods"] as? Number)?.toInt() ?: 0,
         totalProbes = (row["total_probes"] as? Number)?.toInt() ?: 0,
         validationStatus = (row["validation_status"] as String?),

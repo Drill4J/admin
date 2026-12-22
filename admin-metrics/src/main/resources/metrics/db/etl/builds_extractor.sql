@@ -30,7 +30,8 @@ build_instances AS (
         b.id AS build_id,
         ARRAY_AGG(DISTINCT i.env_id) FILTER (WHERE i.env_id != '') AS app_env_ids,
         MIN(i.created_at) AS first_instance_created_at,
-        MAX(COALESCE(i.last_heartbeat_at, i.created_at)) AS last_instance_heartbeat_at
+        MAX(COALESCE(i.last_heartbeat_at, i.created_at)) AS last_instance_heartbeat_at,
+        COUNT(DISTINCT i.id) AS deployment_count
     FROM updated_builds b
     JOIN raw_data.instances i ON i.build_id = b.id
         AND i.group_id = b.group_id AND i.app_id = b.app_id
@@ -42,6 +43,7 @@ build_totals AS (
         b.app_id,
         b.id AS build_id,
         COUNT(DISTINCT m.class_name) AS total_classes,
+        COUNT(DISTINCT substring(m.class_name from '^(.*)/')) AS total_packages,
         COUNT(DISTINCT m.signature)  AS total_methods,
         SUM(m.probes_count)          AS total_probes
     FROM updated_builds b
@@ -134,6 +136,8 @@ SELECT
     DATE_TRUNC('day', b.created_at) AS created_at_day,
     DATE_TRUNC('day', b.updated_at) AS updated_at_day,
     COALESCE(bt.total_classes, 0) AS total_classes,
+    COALESCE(bt.total_packages, 0) AS total_packages,
+    COALESCE(bi.deployment_count, 0) AS deployment_count,
     COALESCE(bt.total_methods, 0) AS total_methods,
     COALESCE(bt.total_probes,  0) AS total_probes,
     bm2.method_ignore_mask::VARBIT,

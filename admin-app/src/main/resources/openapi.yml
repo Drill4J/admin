@@ -588,7 +588,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DataResponse'
+                $ref: '#/components/schemas/BuildDetailResponse'
   /api/groups/{groupId}/apps/{appId}/builds/{buildId}/changes:
     get:
       # TODO: discuss with team later — supersedes main's /api/metrics/changes (slim method-diff only).
@@ -4450,6 +4450,48 @@ components:
       properties:
         data:
           type: object
+    BuildDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildDetail'
+    BuildDetail:
+      type: object
+      required: [groupId, appId, buildId, appEnvIds, totalClasses, totalPackages, totalMethods, totalProbes, deploymentCount]
+      properties:
+        groupId: {type: string}
+        appId: {type: string}
+        buildId: {type: string}
+        versionId: {type: string, nullable: true}
+        buildVersion: {type: string, nullable: true}
+        branch: {type: string, nullable: true}
+        commitSha: {type: string, nullable: true}
+        commitAuthor: {type: string, nullable: true}
+        commitMessage: {type: string, nullable: true}
+        committedAt: {type: string, format: date-time, nullable: true}
+        appEnvIds:
+          type: array
+          items: {type: string}
+          description: Identifiers of the environments where this build is deployed.
+        totalClasses:
+          type: integer
+          description: Number of distinct classes with probes in the build, excluding methods matched by method ignore rules.
+        totalPackages:
+          type: integer
+          description: Number of distinct packages of those classes (same exclusion rules as totalClasses). Classes in the default package are not counted.
+        totalMethods:
+          type: integer
+          description: Number of distinct methods in the build, excluding methods matched by method ignore rules.
+        totalProbes:
+          type: integer
+          description: Total number of probes in the build, excluding methods matched by method ignore rules.
+        deploymentCount:
+          type: integer
+          description: Number of application instances (deployments) that reported this build.
+        validationStatus: {type: string, nullable: true}
+        agentVersion: {type: string, nullable: true}
+        agentEnv: {type: object, nullable: true}
+        agentParams: {type: object, nullable: true}
     ListDataResponse:
       type: object
       properties:

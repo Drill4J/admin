@@ -319,6 +319,8 @@ class BuildMetricsRepositoryImpl : BuildMetricsRepository {
                 committed_at,
                 app_env_ids,
                 total_classes,
+                total_packages,
+                deployment_count,
                 total_methods,
                 total_probes,
                 validation_status,
