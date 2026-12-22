@@ -20,9 +20,9 @@ import com.epam.drill.admin.config.table.AppQualityGatesTable
 import com.epam.drill.admin.config.table.MilestoneAppTable
 import com.epam.drill.admin.config.table.MilestoneQualityGateTable
 import com.epam.drill.admin.config.table.MilestoneTable
-import com.epam.drill.admin.config.table.MilestoneTestProjectTable
 import com.epam.drill.admin.config.table.ReleaseTrackAppTable
 import com.epam.drill.admin.config.table.ReleaseTrackTable
+import com.epam.drill.admin.config.table.ReleaseTrackTestProjectTable
 import com.epam.drill.admin.config.table.TestProjectTable
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig
 import com.epam.drill.admin.metrics.config.executeUpdate
@@ -77,9 +77,9 @@ abstract class MetricsApiTests : MetricsDatabaseTests(initialization = { default
         withTransaction(ConfigDatabaseConfig.database) {
             MilestoneAppTable.deleteAll()
             MilestoneQualityGateTable.deleteAll()
-            MilestoneTestProjectTable.deleteAll()
             MilestoneTable.deleteAll()
             ReleaseTrackAppTable.deleteAll()
+            ReleaseTrackTestProjectTable.deleteAll()
             ReleaseTrackTable.deleteAll()
             AppQualityGatesTable.deleteAll()
             TestProjectTable.deleteAll()

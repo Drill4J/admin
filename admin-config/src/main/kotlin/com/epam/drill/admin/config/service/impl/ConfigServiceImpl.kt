@@ -94,14 +94,9 @@ class ConfigServiceImpl(
     override suspend fun saveMilestone(groupId: String, trackId: String, payload: MilestonePayload) = transaction {
         require(payload.apps.isNotEmpty()) { "At least one app is required" }
         validateApps(groupId, trackId, payload)
-        validateTestProjects(groupId, payload.testProjects)
         milestoneRepository.upsertMilestone(groupId, trackId, payload.milestoneId)
         milestoneRepository.deleteApps(groupId, trackId, payload.milestoneId)
         milestoneRepository.insertApps(groupId, trackId, payload.milestoneId, payload.apps)
-        milestoneRepository.deleteTestProjects(groupId, trackId, payload.milestoneId)
-        if (payload.testProjects.isNotEmpty()) {
-            milestoneRepository.insertTestProjects(groupId, trackId, payload.milestoneId, payload.testProjects.distinct())
-        }
     }
 
     private fun validateApps(

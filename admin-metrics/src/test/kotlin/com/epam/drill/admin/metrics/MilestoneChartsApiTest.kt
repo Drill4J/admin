@@ -121,11 +121,10 @@ class MilestoneChartsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, testProject, testType = "api")
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(testProject))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
-                    listOf(testProject),
                 )
             }
         }.expectThat {
@@ -148,11 +147,10 @@ class MilestoneChartsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, testProject, testType = "api")
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(testProject))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
-                    listOf(testProject),
                 )
             }
         }.expectThat {

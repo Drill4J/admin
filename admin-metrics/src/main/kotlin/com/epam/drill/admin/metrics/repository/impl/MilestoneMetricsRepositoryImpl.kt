@@ -217,16 +217,15 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
     override suspend fun getMilestoneTestProjectsCount(
         groupId: String,
         trackId: String,
-        milestoneId: String,
     ): Long = transaction {
         executeQueryReturnMap {
             append(
                 """
                 SELECT COUNT(*) AS total
-                FROM config.milestone_test_projects mtp
-                WHERE mtp.group_id = ? AND mtp.track_id = ? AND mtp.milestone_id = ?
+                FROM config.release_track_test_projects rtp
+                WHERE rtp.group_id = ? AND rtp.track_id = ?
                 """.trimIndent(),
-                groupId, trackId, milestoneId,
+                groupId, trackId,
             )
         }.firstOrNull()?.get("total")?.let { (it as? Number)?.toLong() } ?: 0L
     }
@@ -269,11 +268,11 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
                 WITH test_types AS (
                     SELECT
                         COALESCE(tp.test_type, 'other')          AS test_type,
-                        ARRAY_AGG(mtp.test_project_id)::VARCHAR[] AS test_project_ids
-                    FROM config.milestone_test_projects mtp
+                        ARRAY_AGG(rtp.test_project_id)::VARCHAR[] AS test_project_ids
+                    FROM config.release_track_test_projects rtp
                     JOIN config.test_projects tp
-                        ON tp.group_id = mtp.group_id AND tp.test_project_id = mtp.test_project_id
-                    WHERE mtp.group_id = ? AND mtp.track_id = ? AND mtp.milestone_id = ?
+                        ON tp.group_id = rtp.group_id AND tp.test_project_id = rtp.test_project_id
+                    WHERE rtp.group_id = ? AND rtp.track_id = ?
                     GROUP BY 1
                 )
                 SELECT
@@ -290,7 +289,7 @@ class MilestoneMetricsRepositoryImpl : MilestoneMetricsRepository {
                 ) cov
                 ORDER BY tt.test_type
                 """.trimIndent(),
-                groupId, trackId, milestoneId,
+                groupId, trackId,
                 groupId, trackId, milestoneId, baselineMilestoneId,
             )
         }

@@ -49,7 +49,7 @@ interface MilestoneMetricsRepository {
         limit: Int?,
     ): List<Map<String, Any?>>
 
-    suspend fun getMilestoneTestProjectsCount(groupId: String, trackId: String, milestoneId: String): Long
+    suspend fun getMilestoneTestProjectsCount(groupId: String, trackId: String): Long
 
     suspend fun getMilestoneCoverage(
         groupId: String,

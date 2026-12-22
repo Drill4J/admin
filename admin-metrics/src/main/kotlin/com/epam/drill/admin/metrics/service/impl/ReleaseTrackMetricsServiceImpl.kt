@@ -144,7 +144,7 @@ class ReleaseTrackMetricsServiceImpl(
             )
             rows.map { row -> milestoneTestProjectView(row, hasBaseline = baselineId != null) }
         } withTotal {
-            milestoneMetricsRepository.getMilestoneTestProjectsCount(groupId, trackId, milestoneId)
+            milestoneMetricsRepository.getMilestoneTestProjectsCount(groupId, trackId)
         }
     }
 

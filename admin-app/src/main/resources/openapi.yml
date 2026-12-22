@@ -2956,7 +2956,7 @@ paths:
     get:
       summary: Get test projects in a milestone
       description: |
-        Returns a paginated list of test projects contributing to the milestone with coverage and quality gate status.
+        Returns a paginated list of test projects registered on the milestone's release track with coverage and quality gate status.
       operationId: getMilestoneTestProjects
       tags:
         - release-tracks
@@ -5729,10 +5729,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MilestoneAppInput'
-        testProjects:
-          type: array
-          items:
-            type: string
     MilestoneAppInput:
       type: object
       required:

@@ -21,7 +21,6 @@ import kotlinx.serialization.Serializable
 data class MilestonePayload(
     val milestoneId: String,
     val apps: List<MilestoneAppInput>,
-    val testProjects: List<String> = emptyList()
 )
 
 @Serializable

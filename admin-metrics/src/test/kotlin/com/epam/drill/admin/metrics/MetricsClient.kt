@@ -192,10 +192,11 @@ suspend fun HttpClient.putReleaseTrack(
     groupId: String,
     trackId: String,
     apps: List<String>,
+    testProjects: List<String> = emptyList(),
 ): HttpResponse {
     return put("/groups/$groupId/release-tracks") {
         contentType(ContentType.Application.Json)
-        setBody(ReleaseTrackPayload(trackId, apps))
+        setBody(ReleaseTrackPayload(trackId, apps, testProjects))
     }.assertSuccessStatus()
 }
 
@@ -221,11 +222,10 @@ suspend fun HttpClient.putMilestone(
     trackId: String,
     milestoneId: String,
     apps: List<MilestoneAppInput>,
-    testProjects: List<String> = emptyList(),
 ): HttpResponse {
     return put("/groups/${groupId}/release-tracks/${trackId}/milestones") {
         contentType(ContentType.Application.Json)
-        setBody(MilestonePayload(milestoneId, apps, testProjects))
+        setBody(MilestonePayload(milestoneId, apps))
     }.assertSuccessStatus()
 }
 

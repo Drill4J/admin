@@ -52,11 +52,10 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, projectA, testType = "api")
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(projectA))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
-                    listOf(projectA),
                 )
             }
         }.expectThat {
@@ -81,7 +80,7 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, projectA)
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(projectA))
                 putMilestone(
                     testGroup, testTrack, baselineMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
@@ -89,7 +88,6 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build2.buildId)),
-                    listOf(projectA),
                 )
             }
         }.expectThat {
@@ -108,11 +106,10 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, projectB)
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(projectB))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
-                    listOf(projectB),
                 )
             }
         }.expectThat {
@@ -137,14 +134,13 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
         }.apply {
             runBlocking {
                 putTestProject(testGroup, projectA)
-                putReleaseTrack(testGroup, testTrack, listOf(testApp, secondApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp, secondApp), listOf(projectA))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(
                         MilestoneAppInput(testApp, build1.buildId),
                         MilestoneAppInput(secondApp, secondAppBuild.buildId),
                     ),
-                    listOf(projectA),
                 )
             }
         }.expectThat {
@@ -155,18 +151,17 @@ class MilestoneTestProjectsApiTest : MetricsApiTests() {
     }
 
     @Test
-    fun `pages test projects with total from milestone test projects`() {
+    fun `pages test projects with total from release track test projects`() {
         havingData {
             build1 has listOf(method1)
         }.apply {
             runBlocking {
                 putTestProject(testGroup, projectA)
                 putTestProject(testGroup, projectB)
-                putReleaseTrack(testGroup, testTrack, listOf(testApp))
+                putReleaseTrack(testGroup, testTrack, listOf(testApp), listOf(projectA, projectB))
                 putMilestone(
                     testGroup, testTrack, currentMilestone,
                     listOf(MilestoneAppInput(testApp, build1.buildId)),
-                    listOf(projectA, projectB),
                 )
             }
         }.expectThat {

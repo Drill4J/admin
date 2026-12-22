@@ -2107,7 +2107,7 @@ $$ LANGUAGE plpgsql STABLE PARALLEL SAFE;
 -- @param input_release_track_id: The release track ID
 -- @param input_milestone_id: The milestone ID whose test projects are returned
 -- @param input_baseline_milestone_id: Optional baseline milestone on the same track; impact statistics are NULL without it
--- @returns TABLE: One row per test project attached to the milestone
+-- @returns TABLE: One row per test project registered on the milestone's release track
 -----------------------------------------------------------------
 DROP FUNCTION IF EXISTS metrics.get_milestone_test_projects CASCADE;
 CREATE OR REPLACE FUNCTION metrics.get_milestone_test_projects(
@@ -2136,13 +2136,12 @@ BEGIN
     WITH
     projects AS (
         SELECT
-            mtp.test_project_id,
+            rtp.test_project_id,
             COALESCE(tp.test_type, 'other')::VARCHAR AS test_type
-        FROM config.milestone_test_projects mtp
-        JOIN config.test_projects tp ON tp.group_id = mtp.group_id AND tp.test_project_id = mtp.test_project_id
-        WHERE mtp.group_id = input_group_id
-            AND mtp.track_id = input_release_track_id
-            AND mtp.milestone_id = input_milestone_id
+        FROM config.release_track_test_projects rtp
+        JOIN config.test_projects tp ON tp.group_id = rtp.group_id AND tp.test_project_id = rtp.test_project_id
+        WHERE rtp.group_id = input_group_id
+            AND rtp.track_id = input_release_track_id
     ),
     affected_apps AS (
         SELECT

@@ -21,7 +21,6 @@ import com.epam.drill.admin.common.config.Paging
 import com.epam.drill.admin.common.route.Milestones
 import com.epam.drill.admin.metrics.models.SortOrder
 import com.epam.drill.admin.metrics.service.ReleaseTrackMetricsService
-import com.epam.drill.admin.metrics.views.MilestoneReportView
 import io.ktor.http.*
 import io.ktor.resources.*
 import io.ktor.server.resources.*
