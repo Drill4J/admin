@@ -109,8 +109,10 @@ fun Application.module() {
     routing {
         rootRoute()
         swaggerUI(path = "swagger", swaggerFile = "openapi.yml")
-        metricsRoute()
         if (oauth2Enabled) configureOAuthRoutes()
+        authenticate("api-key") {
+            metricsRoute()
+        }
         route("/api") {
             //UI
             uiConfigRoute()
