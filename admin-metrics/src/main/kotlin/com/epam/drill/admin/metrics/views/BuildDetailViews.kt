@@ -33,6 +33,8 @@ data class BuildDetailView(
     val committedAt: LocalDateTime?,
     val appEnvIds: List<String>,
     val totalClasses: Int,
+    val totalPackages: Int,
+    val deploymentCount: Int,
     val totalMethods: Int,
     val totalProbes: Int,
     val validationStatus: String?,

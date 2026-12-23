@@ -32,7 +32,7 @@ class GroupsApiTest : MetricsApiTests() {
         havingData {
             initTestData()
         }.expectThat {
-            client.get("/metrics/groups").returnsStrings { data ->
+            client.get("/groups").returnsStrings { data ->
                 assertEquals(listOf("group-1", "group-2"), data)
             }
         }

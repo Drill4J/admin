@@ -17,7 +17,7 @@ package com.epam.drill.admin.metrics
 
 import com.epam.drill.admin.writer.rawdata.route.payload.BuildPayload
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
+import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,9 +34,7 @@ class ApplicationsApiTest : MetricsApiTests() {
         havingData {
             initTestData()
         }.expectThat {
-            client.get("/metrics/applications") {
-                parameter("groupId", testGroup)
-            }.returns { data ->
+            client.get("/groups/$testGroup/apps").returns { data ->
                 assertEquals(2, data.size)
                 assertEquals(setOf("app-1", "app-2"), data.map { it["appId"] }.toSet())
             }
@@ -44,14 +42,24 @@ class ApplicationsApiTest : MetricsApiTests() {
     }
 
     @Test
-    fun `given no parameters, get applications service should return all applications`() {
+    fun `given groupId and appId, get application should return the matching application`() {
         havingData {
             initTestData()
         }.expectThat {
-            client.get("/metrics/applications").returns { data ->
-                assertEquals(3, data.size)
-                assertEquals(setOf("app-1", "app-2", "app-3"), data.map { it["appId"] }.toSet())
+            client.get("/groups/$testGroup/apps/app-1").returnsSingle { data ->
+                assertEquals(testGroup, data["groupId"])
+                assertEquals("app-1", data["appId"])
             }
+        }
+    }
+
+    @Test
+    fun `get application should return not found for an unknown application`() {
+        havingData {
+            initTestData()
+        }.expectThat {
+            val response = client.get("/groups/$testGroup/apps/unknown-app")
+            assertEquals(HttpStatusCode.NotFound, response.status)
         }
     }
 }

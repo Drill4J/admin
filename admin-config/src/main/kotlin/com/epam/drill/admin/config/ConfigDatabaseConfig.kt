@@ -13,20 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.epam.drill.admin.metrics.config
+package com.epam.drill.admin.config
 
-import org.kodein.di.DI
-import org.kodein.di.direct
-import org.kodein.type.erased
-import org.quartz.Job
-import org.quartz.Scheduler
-import org.quartz.spi.JobFactory
-import org.quartz.spi.TriggerFiredBundle
+import com.epam.drill.admin.common.config.DatabaseConfig
+import com.epam.drill.admin.common.config.executeQueryReturnMap as commonExecuteQueryReturnMap
+import org.jetbrains.exposed.sql.Transaction
 
-class KodeinJobFactory(private val di: DI) : JobFactory {
-    override fun newJob(bundle: TriggerFiredBundle, scheduler: Scheduler): Job {
-        val jobClass = bundle.jobDetail.jobClass
-        return di.direct.InstanceOrNull(erased(jobClass))
-            ?: jobClass.getDeclaredConstructor().newInstance()
-    }
-}
+object ConfigDatabaseConfig : DatabaseConfig(
+    dbSchema = "config",
+    schemaMigrationLocation = "classpath:config/db/migration"
+)
+
+fun Transaction.configExecuteQuery(sqlQuery: String, vararg params: Any?): List<Map<String, Any?>> =
+    commonExecuteQueryReturnMap(sqlQuery, *params)

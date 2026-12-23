@@ -24,6 +24,8 @@ SELECT
     created_at,
     app_env_ids,
     COALESCE(total_classes, 0) AS total_classes,
+    COALESCE(total_packages, 0) AS total_packages,
+    COALESCE(deployment_count, 0) AS deployment_count,
     COALESCE(total_methods, 0) AS total_methods,
     COALESCE(total_probes,  0) AS total_probes,
     validation_status,

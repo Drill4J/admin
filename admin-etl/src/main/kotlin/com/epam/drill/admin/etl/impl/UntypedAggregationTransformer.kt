@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.flow
 import mu.KotlinLogging
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration.Companion.seconds
 
 class UntypedAggregationTransformer(
     override val name: String,

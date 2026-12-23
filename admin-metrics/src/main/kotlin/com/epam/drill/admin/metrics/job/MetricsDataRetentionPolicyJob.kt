@@ -16,7 +16,8 @@
 package com.epam.drill.admin.metrics.job
 
 import com.epam.drill.admin.metrics.config.MetricsDatabaseConfig.transaction
-import com.epam.drill.admin.metrics.repository.MetricsRepository
+import com.epam.drill.admin.metrics.repository.BuildMetricsRepository
+import com.epam.drill.admin.metrics.repository.TestMetricsRepository
 import com.epam.drill.admin.writer.rawdata.service.SettingsService
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -30,7 +31,8 @@ import java.time.ZoneOffset
 
 @DisallowConcurrentExecution
 class MetricsDataRetentionPolicyJob(
-    private val metricsRepository: MetricsRepository,
+    private val buildMetricsRepository: BuildMetricsRepository,
+    private val testMetricsRepository: TestMetricsRepository,
     private val settingsService: SettingsService,
 ) : Job {
     private val logger = KotlinLogging.logger {}
@@ -51,10 +53,10 @@ class MetricsDataRetentionPolicyJob(
                 }.map { (groupId, initTimestamp) ->
                     this@runBlocking.async {
                         logger.info { "Deleting all metrics data for groupId [$groupId] older than $initTimestamp..." }
-                        metricsRepository.deleteAllBuildDataCreatedBefore(groupId, initTimestamp)
-                        metricsRepository.deleteAllTestDataCreatedBefore(groupId, initTimestamp)
-                        metricsRepository.deleteAllDailyDataCreatedBefore(groupId, initTimestamp)
-                        metricsRepository.deleteAllOrphanReferences(groupId, initTimestamp)
+                        buildMetricsRepository.deleteAllBuildDataCreatedBefore(groupId, initTimestamp)
+                        testMetricsRepository.deleteAllTestDataCreatedBefore(groupId, initTimestamp)
+                        buildMetricsRepository.deleteAllDailyDataCreatedBefore(groupId, initTimestamp)
+                        buildMetricsRepository.deleteAllOrphanReferences(groupId, initTimestamp)
                         logger.info { "Metrics data for groupId $groupId older than $initTimestamp deleted successfully." }
                     }
                 }.awaitAll()

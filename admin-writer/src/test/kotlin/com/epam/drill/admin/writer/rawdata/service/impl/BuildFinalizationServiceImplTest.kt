@@ -30,14 +30,11 @@ import com.epam.drill.admin.writer.rawdata.repository.impl.TestLaunchRepositoryI
 import com.epam.drill.admin.writer.rawdata.repository.impl.TestSessionBuildRepositoryImpl
 import com.epam.drill.admin.writer.rawdata.repository.impl.TestSessionRepositoryImpl
 import com.epam.drill.admin.writer.rawdata.route.payload.BuildFinalizePayload
-import com.epam.drill.admin.writer.rawdata.route.payload.MethodsPayload
-import com.epam.drill.admin.writer.rawdata.route.payload.SingleMethodPayload
 import com.epam.drill.admin.writer.rawdata.service.BuildValidationService
 import com.epam.drill.admin.writer.rawdata.util.combineChecksumsCrc64
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 
 class BuildFinalizationServiceImplTest : DatabaseTests({ RawDataWriterDatabaseConfig.init(it) }) {
